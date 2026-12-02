@@ -1,8 +1,8 @@
-import TodoItem from "./TodoItem";
+import TodoItem from './TodoItem';
 
-export default function TodoList({ todos, onHapus, onToggle }) {
+function TodoList({ todos, onToggle, onDelete }) {
   if (todos.length === 0) {
-    return <p className="kosong">Belum ada tugas.</p>;
+    return <p className="empty">Belum ada tugas.</p>;
   }
 
   return (
@@ -11,10 +11,12 @@ export default function TodoList({ todos, onHapus, onToggle }) {
         <TodoItem
           key={todo.id}
           todo={todo}
-          onHapus={onHapus}
           onToggle={onToggle}
+          onDelete={onDelete}
         />
       ))}
     </ul>
   );
 }
+
+export default TodoList;

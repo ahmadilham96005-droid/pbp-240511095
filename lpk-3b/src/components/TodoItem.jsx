@@ -1,15 +1,17 @@
-export default function TodoItem({ todo, onHapus, onToggle }) {
+function TodoItem({ todo, onToggle, onDelete }) {
   return (
-    <li className={todo.selesai ? "selesai" : ""}>
+    <li className={todo.completed ? 'completed' : ''}>
       <input
         type="checkbox"
-        checked={todo.selesai}
+        checked={todo.completed}
         onChange={() => onToggle(todo.id)}
       />
-      <span className="teks">{todo.teks}</span>
-      <button className="hapus" onClick={() => onHapus(todo.id)}>
+      <span className="teks">{todo.text}</span>
+      <button className="hapus" onClick={() => onDelete(todo.id)}>
         Hapus
       </button>
     </li>
   );
 }
+
+export default TodoItem;
