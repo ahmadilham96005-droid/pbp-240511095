@@ -1,0 +1,2420 @@
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AutoRent MAX - Rental Management v3.0 & GPS Tracking</title>
+    
+    <!-- Google Fonts: Inter & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Leaflet CSS & JS for Interactive Dark-Mode GPS Map -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        darkbg: '#0b0f19',
+                        darkcard: '#111827',
+                        darkborder: '#1f2937',
+                        darkinput: '#0d1322',
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Custom Scrollbar & Dark Theme Aesthetics */
+        body {
+            background-color: #0b0f19;
+            color: #f3f4f6;
+            font-family: 'Inter', sans-serif;
+            overflow-x: hidden;
+        }
+
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0b0f19;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #1f2937;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #374151;
+        }
+
+        /* Sidebar Active Glow matching AutoRent MAX screenshot */
+        .nav-item-active {
+            background: linear-gradient(90deg, rgba(139, 92, 246, 0.22) 0%, rgba(6, 182, 212, 0.12) 100%);
+            border: 1px solid rgba(139, 92, 246, 0.45);
+            box-shadow: 0 0 20px rgba(6, 182, 212, 0.18), inset 0 0 12px rgba(139, 92, 246, 0.15);
+            color: #38bdf8;
+        }
+
+        /* Card Subtle Ambient Glows */
+        .card-glow-cyan {
+            background: radial-gradient(circle at top right, rgba(6, 182, 212, 0.12), transparent 60%), #111827;
+        }
+        .card-glow-amber {
+            background: radial-gradient(circle at top right, rgba(245, 158, 11, 0.12), transparent 60%), #111827;
+        }
+        .card-glow-purple {
+            background: radial-gradient(circle at top right, rgba(168, 85, 247, 0.12), transparent 60%), #111827;
+        }
+        .card-glow-emerald {
+            background: radial-gradient(circle at top right, rgba(16, 185, 129, 0.12), transparent 60%), #111827;
+        }
+
+        /* Button Gradients */
+        .btn-cyan-blue {
+            background: linear-gradient(90deg, #06b6d4 0%, #3b82f6 100%);
+            box-shadow: 0 4px 15px rgba(6, 182, 212, 0.3);
+        }
+        .btn-cyan-blue:hover {
+            filter: brightness(1.1);
+        }
+
+        .btn-purple-pink {
+            background: linear-gradient(90deg, #9333ea 0%, #ec4899 100%);
+            box-shadow: 0 4px 15px rgba(147, 51, 234, 0.3);
+        }
+        .btn-purple-pink:hover {
+            filter: brightness(1.1);
+        }
+
+        .btn-cyan-purple {
+            background: linear-gradient(90deg, #06b6d4 0%, #6366f1 50%, #9333ea 100%);
+            box-shadow: 0 4px 20px rgba(99, 102, 241, 0.35);
+        }
+        .btn-cyan-purple:hover {
+            filter: brightness(1.08);
+        }
+
+        /* Leaflet Dark Map Overrides */
+        .leaflet-container {
+            background-color: #090d16 !important;
+            font-family: 'Inter', sans-serif !important;
+            z-index: 10;
+        }
+        .leaflet-popup-content-wrapper, .leaflet-popup-tip {
+            background-color: #111827 !important;
+            color: #f3f4f6 !important;
+            border: 1px solid #374151;
+            border-radius: 12px !important;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.6) !important;
+        }
+        .leaflet-control-attribution {
+            background: rgba(11, 15, 25, 0.75) !important;
+            color: #6b7280 !important;
+            font-size: 10px;
+        }
+        .leaflet-control-attribution a {
+            color: #38bdf8 !important;
+        }
+
+        /* Pulsing GPS Marker Animation */
+        @keyframes pulseRing {
+            0% { transform: scale(0.8); opacity: 0.9; }
+            70% { transform: scale(2.2); opacity: 0; }
+            100% { transform: scale(2.2); opacity: 0; }
+        }
+        .gps-pulse-ring {
+            position: absolute;
+            width: 32px;
+            height: 32px;
+            border-radius: 9999px;
+            animation: pulseRing 2s cubic-bezier(0.215, 0.61, 0.355, 1) infinite;
+        }
+
+        /* Print Receipt Styling */
+        @media print {
+            body * {
+                visibility: hidden;
+            }
+            #printArea, #printArea * {
+                visibility: visible;
+            }
+            #printArea {
+                position: fixed;
+                left: 0;
+                top: 0;
+                width: 100%;
+                background: white !important;
+                color: black !important;
+                padding: 20px;
+            }
+        }
+    </style>
+</head>
+<body class="bg-[#0b0f19] text-gray-100 min-h-screen flex flex-col lg:flex-row antialiased selection:bg-cyan-500 selection:text-white">
+
+    <!-- Mobile Header Bar -->
+    <div class="lg:hidden flex items-center justify-between px-4 py-3 bg-[#0e1320] border-b border-gray-800 sticky top-0 z-40">
+        <div class="flex items-center gap-3">
+            <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-cyan-400 to-indigo-600 flex items-center justify-center shadow-lg shadow-cyan-500/20">
+                <i class="fa-solid fa-car text-white text-base"></i>
+            </div>
+            <div>
+                <div class="flex items-center gap-1.5">
+                    <span class="font-bold text-white tracking-tight">AutoRent</span>
+                    <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-cyan-500/20 text-cyan-400 border border-cyan-500/30">MAX</span>
+                </div>
+                <p class="text-[10px] text-gray-400">Rental & GPS v3.0</p>
+            </div>
+        </div>
+        <button onclick="toggleSidebar()" class="p-2.5 rounded-xl bg-gray-800/80 text-gray-300 hover:text-white border border-gray-700">
+            <i class="fa-solid fa-bars"></i>
+        </button>
+    </div>
+
+    <!-- Sidebar Overlay for Mobile -->
+    <div id="sidebarOverlay" onclick="toggleSidebar()" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-40 hidden lg:hidden"></div>
+
+    <!-- SIDEBAR NAVIGATION -->
+    <aside id="sidebar" class="fixed lg:sticky top-0 left-0 z-50 h-screen w-72 bg-[#0e1320] border-r border-gray-800/80 flex flex-col justify-between transition-transform duration-300 -translate-x-full lg:translate-x-0 shrink-0">
+        <div class="p-5 overflow-y-auto">
+            <!-- Brand Header -->
+            <div class="flex items-center justify-between mb-8">
+                <div class="flex items-center gap-3">
+                    <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-cyan-400 via-blue-500 to-purple-600 flex items-center justify-center shadow-lg shadow-blue-500/25">
+                        <i class="fa-solid fa-car-side text-white text-lg"></i>
+                    </div>
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <h1 class="font-bold text-lg text-white tracking-tight">AutoRent</h1>
+                            <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-md bg-cyan-500/15 text-cyan-400 border border-cyan-500/30 tracking-wider">MAX</span>
+                        </div>
+                        <p class="text-xs text-gray-400 mt-0.5">Rental Management v3.0</p>
+                    </div>
+                </div>
+                <button onclick="toggleSidebar()" class="lg:hidden text-gray-400 hover:text-white p-1">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+
+            <!-- Navigation Menu Groups -->
+            <nav class="space-y-6">
+                <!-- MAIN CONTROLS -->
+                <div>
+                    <p class="px-3 text-[11px] font-bold uppercase tracking-wider text-gray-500 mb-2.5">MAIN CONTROLS</p>
+                    <div class="space-y-1.5">
+                        <button onclick="switchTab('dashboard')" id="nav-dashboard" class="nav-btn nav-item-active w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-sm font-medium transition-all">
+                            <i class="fa-solid fa-chart-line w-5 text-center"></i>
+                            <span>Dashboard Overview</span>
+                        </button>
+                        <button onclick="switchTab('gps')" id="nav-gps" class="nav-btn w-full flex items-center justify-between px-3.5 py-3 rounded-xl text-sm font-medium text-gray-400 hover:text-gray-100 hover:bg-gray-800/50 transition-all">
+                            <div class="flex items-center gap-3">
+                                <i class="fa-solid fa-satellite-dish w-5 text-center text-cyan-400"></i>
+                                <span>Live GPS & Tracking</span>
+                            </div>
+                            <span class="flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
+                                <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping"></span>
+                                LIVE
+                            </span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- MASTER DATA INPUT -->
+                <div>
+                    <p class="px-3 text-[11px] font-bold uppercase tracking-wider text-gray-500 mb-2.5">MASTER DATA INPUT</p>
+                    <div class="space-y-1.5">
+                        <button onclick="switchTab('armada')" id="nav-armada" class="nav-btn w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-sm font-medium text-gray-400 hover:text-gray-100 hover:bg-gray-800/50 transition-all">
+                            <i class="fa-solid fa-motorcycle w-5 text-center"></i>
+                            <span>Data Armada Kendaraan</span>
+                        </button>
+                        <button onclick="switchTab('pelanggan')" id="nav-pelanggan" class="nav-btn w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-sm font-medium text-gray-400 hover:text-gray-100 hover:bg-gray-800/50 transition-all">
+                            <i class="fa-solid fa-users w-5 text-center"></i>
+                            <span>Database Pelanggan</span>
+                        </button>
+                        <button onclick="switchTab('driver')" id="nav-driver" class="nav-btn w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-sm font-medium text-gray-400 hover:text-gray-100 hover:bg-gray-800/50 transition-all">
+                            <i class="fa-solid fa-id-card-clip w-5 text-center"></i>
+                            <span>Data Driver / Supir</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- TRANSAKSI & KASIR -->
+                <div>
+                    <p class="px-3 text-[11px] font-bold uppercase tracking-wider text-gray-500 mb-2.5">TRANSAKSI & KASIR</p>
+                    <div class="space-y-1.5">
+                        <button onclick="switchTab('sewa')" id="nav-sewa" class="nav-btn w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-sm font-medium text-gray-400 hover:text-gray-100 hover:bg-gray-800/50 transition-all">
+                            <i class="fa-solid fa-key w-5 text-center"></i>
+                            <span>Form Sewa Baru</span>
+                        </button>
+                        <button onclick="switchTab('rekap')" id="nav-rekap" class="nav-btn w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-sm font-medium text-gray-400 hover:text-gray-100 hover:bg-gray-800/50 transition-all">
+                            <i class="fa-solid fa-file-invoice-dollar w-5 text-center"></i>
+                            <span>Rekap & Kuitansi</span>
+                        </button>
+                    </div>
+                </div>
+            </nav>
+        </div>
+
+        <!-- Admin Profile Footer -->
+        <div class="p-4 border-t border-gray-800/80">
+            <div class="flex items-center justify-between p-3 rounded-2xl bg-[#111827] border border-gray-800">
+                <div class="flex items-center gap-3">
+                    <div class="relative">
+                        <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-indigo-600 to-cyan-500 flex items-center justify-center font-bold text-sm text-white">
+                            AD
+                        </div>
+                        <span class="absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full bg-emerald-400 border-2 border-[#111827]"></span>
+                    </div>
+                    <div>
+                        <p class="text-sm font-semibold text-white">Admin System</p>
+                        <p class="text-xs text-emerald-400 font-medium">Online • GPS Sat-Link</p>
+                    </div>
+                </div>
+                <button onclick="resetDemoData()" title="Reset Data Awal" class="p-2 text-gray-400 hover:text-cyan-400 transition-colors">
+                    <i class="fa-solid fa-rotate-right"></i>
+                </button>
+            </div>
+        </div>
+    </aside>
+
+    <!-- MAIN CONTENT AREA -->
+    <main class="flex-1 flex flex-col min-w-0">
+        <!-- TOP HEADER -->
+        <header class="sticky top-0 z-30 bg-[#0b0f19]/90 backdrop-blur-md border-b border-gray-800/80 px-5 lg:px-8 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+                <h2 id="pageTitle" class="text-xl lg:text-2xl font-bold text-white tracking-tight">Dashboard Overview</h2>
+                <p id="pageSubtitle" class="text-xs lg:text-sm text-gray-400 mt-0.5">Pantau performa rental kendaraan, aktivitas transaksi, dan telemetri GPS secara real-time.</p>
+            </div>
+
+            <div class="flex items-center gap-3">
+                <!-- Quick Global Search -->
+                <div class="relative flex-1 sm:w-64">
+                    <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-500 text-xs"></i>
+                    <input type="text" id="globalSearchInput" onkeyup="handleGlobalSearch(this.value)" placeholder="Cari Nopol, Nama, Trx, GPS..." 
+                        class="w-full bg-[#111827] border border-gray-800 focus:border-cyan-500/60 rounded-xl pl-9 pr-3.5 py-2.5 text-xs text-gray-200 placeholder-gray-500 focus:outline-none transition-colors">
+                    <!-- Quick Search Dropdown -->
+                    <div id="globalSearchDropdown" class="hidden absolute right-0 mt-2 w-80 bg-[#111827] border border-gray-700 rounded-2xl shadow-2xl p-2 z-50 max-h-80 overflow-y-auto"></div>
+                </div>
+
+                <!-- + Sewa Baru CTA Button -->
+                <button onclick="switchTab('sewa')" class="btn-cyan-blue px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-white flex items-center gap-2 shrink-0 transition-all cursor-pointer">
+                    <i class="fa-solid fa-plus"></i>
+                    <span>Sewa Baru</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- CONTENT SECTIONS CONTAINER -->
+        <div class="p-5 lg:p-8 flex-1 space-y-6">
+
+            <!-- ========================================================= -->
+            <!-- 1. DASHBOARD OVERVIEW TAB                                 -->
+            <!-- ========================================================= -->
+            <section id="tab-dashboard" class="tab-section space-y-6">
+                <!-- 4 KPI CARDS -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5">
+                    <!-- Total Armada -->
+                    <div class="card-glow-cyan rounded-2xl border border-gray-800/90 p-5 flex items-start justify-between hover:border-cyan-500/40 transition-all">
+                        <div>
+                            <p class="text-[11px] font-bold uppercase tracking-wider text-gray-400">TOTAL ARMADA</p>
+                            <h3 id="kpiTotalArmada" class="text-3xl font-extrabold text-white mt-2">4</h3>
+                            <p id="kpiArmadaDetail" class="text-xs text-cyan-400 font-medium mt-2">2 Mobil • 2 Motor</p>
+                        </div>
+                        <div class="w-11 h-11 rounded-xl bg-cyan-500/15 border border-cyan-500/30 flex items-center justify-center text-cyan-400">
+                            <i class="fa-solid fa-car text-lg"></i>
+                        </div>
+                    </div>
+
+                    <!-- Sedang Tersewa -->
+                    <div class="card-glow-amber rounded-2xl border border-gray-800/90 p-5 flex items-start justify-between hover:border-amber-500/40 transition-all">
+                        <div>
+                            <p class="text-[11px] font-bold uppercase tracking-wider text-gray-400">SEDANG TERSEWA</p>
+                            <h3 id="kpiTersewa" class="text-3xl font-extrabold text-amber-400 mt-2">1</h3>
+                            <p class="text-xs text-gray-400 mt-2 flex items-center gap-1.5">
+                                <span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+                                Unit aktif di jalanan
+                            </p>
+                        </div>
+                        <div class="w-11 h-11 rounded-xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-amber-400">
+                            <i class="fa-solid fa-key text-lg"></i>
+                        </div>
+                    </div>
+
+                    <!-- Pelanggan Aktif -->
+                    <div class="card-glow-purple rounded-2xl border border-gray-800/90 p-5 flex items-start justify-between hover:border-purple-500/40 transition-all">
+                        <div>
+                            <p class="text-[11px] font-bold uppercase tracking-wider text-gray-400">PELANGGAN AKTIF</p>
+                            <h3 id="kpiPelanggan" class="text-3xl font-extrabold text-purple-400 mt-2">2</h3>
+                            <p class="text-xs text-purple-400 font-medium mt-2">Terverifikasi sistem</p>
+                        </div>
+                        <div class="w-11 h-11 rounded-xl bg-purple-500/15 border border-purple-500/30 flex items-center justify-center text-purple-400">
+                            <i class="fa-solid fa-user-group text-lg"></i>
+                        </div>
+                    </div>
+
+                    <!-- Total Revenue -->
+                    <div class="card-glow-emerald rounded-2xl border border-gray-800/90 p-5 flex items-start justify-between hover:border-emerald-500/40 transition-all">
+                        <div>
+                            <p class="text-[11px] font-bold uppercase tracking-wider text-gray-400">TOTAL REVENUE</p>
+                            <h3 id="kpiRevenue" class="text-2xl lg:text-3xl font-extrabold text-emerald-400 mt-2">Rp 1.800.000</h3>
+                            <p class="text-xs text-emerald-400 font-medium mt-2 flex items-center gap-1">
+                                <i class="fa-solid fa-circle-check"></i> Pembayaran Lunas
+                            </p>
+                        </div>
+                        <div class="w-11 h-11 rounded-xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-400">
+                            <i class="fa-solid fa-wallet text-lg"></i>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- CHARTS & AVAILABILITY ROW -->
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                    <!-- Statistik Pendapatan Rental Bar Chart -->
+                    <div class="lg:col-span-8 bg-[#111827] rounded-2xl border border-gray-800/90 p-6 flex flex-col justify-between">
+                        <div class="flex items-center justify-between mb-6">
+                            <div class="flex items-center gap-2.5">
+                                <i class="fa-solid fa-chart-column text-cyan-400"></i>
+                                <h3 class="font-bold text-white text-base">Statistik Pendapatan Rental</h3>
+                            </div>
+                            <span class="text-xs font-mono px-3 py-1 rounded-lg bg-gray-900 border border-gray-800 text-gray-300">Bulan Ini</span>
+                        </div>
+
+                        <!-- Bar Chart Canvas Container -->
+                        <div class="relative h-60 flex items-end justify-between gap-3 sm:gap-6 pt-6 pb-2 px-2 border-b border-gray-800/80">
+                            <!-- Horizontal Grid Lines -->
+                            <div class="absolute inset-0 flex flex-col justify-between pointer-events-none pb-8">
+                                <div class="border-b border-gray-800/40 w-full flex items-center"><span class="text-[10px] text-gray-600 -ml-1">6jt</span></div>
+                                <div class="border-b border-gray-800/40 w-full flex items-center"><span class="text-[10px] text-gray-600 -ml-1">5jt</span></div>
+                                <div class="border-b border-gray-800/40 w-full flex items-center"><span class="text-[10px] text-gray-600 -ml-1">4jt</span></div>
+                                <div class="border-b border-gray-800/40 w-full flex items-center"><span class="text-[10px] text-gray-600 -ml-1">3jt</span></div>
+                                <div class="border-b border-gray-800/40 w-full flex items-center"><span class="text-[10px] text-gray-600 -ml-1">2jt</span></div>
+                                <div class="border-b border-gray-800/40 w-full flex items-center"><span class="text-[10px] text-gray-600 -ml-1">1jt</span></div>
+                                <div class="w-full flex items-center"><span class="text-[10px] text-gray-600 -ml-1">0</span></div>
+                            </div>
+
+                            <!-- Bars -->
+                            <div class="relative z-10 flex-1 flex flex-col items-center h-full justify-end group">
+                                <div class="w-full max-w-[48px] bg-cyan-500/25 border-t-2 border-x border-cyan-400 rounded-t-lg transition-all duration-500 group-hover:bg-cyan-500/40" style="height: 20%;"></div>
+                            </div>
+                            <div class="relative z-10 flex-1 flex flex-col items-center h-full justify-end group">
+                                <div class="w-full max-w-[48px] bg-cyan-500/25 border-t-2 border-x border-cyan-400 rounded-t-lg transition-all duration-500 group-hover:bg-cyan-500/40" style="height: 42%;"></div>
+                            </div>
+                            <div class="relative z-10 flex-1 flex flex-col items-center h-full justify-end group">
+                                <div class="w-full max-w-[48px] bg-cyan-500/25 border-t-2 border-x border-cyan-400 rounded-t-lg transition-all duration-500 group-hover:bg-cyan-500/40" style="height: 30%;"></div>
+                            </div>
+                            <div class="relative z-10 flex-1 flex flex-col items-center h-full justify-end group">
+                                <div class="w-full max-w-[48px] bg-cyan-500/25 border-t-2 border-x border-cyan-400 rounded-t-lg transition-all duration-500 group-hover:bg-cyan-500/40" style="height: 54%;"></div>
+                            </div>
+                            <div class="relative z-10 flex-1 flex flex-col items-center h-full justify-end group">
+                                <div class="w-full max-w-[48px] bg-cyan-500/25 border-t-2 border-x border-cyan-400 rounded-t-lg transition-all duration-500 group-hover:bg-cyan-500/40" style="height: 75%;"></div>
+                            </div>
+                            <div class="relative z-10 flex-1 flex flex-col items-center h-full justify-end group">
+                                <div class="w-full max-w-[48px] bg-cyan-500/35 border-t-2 border-x border-cyan-300 rounded-t-lg transition-all duration-500 group-hover:bg-cyan-500/50 shadow-lg shadow-cyan-500/10" style="height: 98%;"></div>
+                            </div>
+                            <div class="relative z-10 flex-1 flex flex-col items-center h-full justify-end group">
+                                <div class="w-full max-w-[48px] bg-cyan-500/25 border-t-2 border-x border-cyan-400 rounded-t-lg transition-all duration-500 group-hover:bg-cyan-500/40" style="height: 85%;"></div>
+                            </div>
+                        </div>
+                        <div class="flex justify-between px-2 pt-3 text-xs text-gray-400 font-medium">
+                            <span class="flex-1 text-center">Sen</span>
+                            <span class="flex-1 text-center">Sel</span>
+                            <span class="flex-1 text-center">Rab</span>
+                            <span class="flex-1 text-center">Kam</span>
+                            <span class="flex-1 text-center">Jum</span>
+                            <span class="flex-1 text-center text-cyan-400 font-bold">Sab</span>
+                            <span class="flex-1 text-center">Min</span>
+                        </div>
+                    </div>
+
+                    <!-- Status Ketersediaan -->
+                    <div class="lg:col-span-4 bg-[#111827] rounded-2xl border border-gray-800/90 p-6 flex flex-col justify-between">
+                        <div>
+                            <div class="flex items-center gap-2.5 mb-6">
+                                <i class="fa-solid fa-chart-pie text-purple-400"></i>
+                                <h3 class="font-bold text-white text-base">Status Ketersediaan</h3>
+                            </div>
+
+                            <div class="space-y-5">
+                                <!-- Ready -->
+                                <div>
+                                    <div class="flex justify-between text-xs font-semibold mb-2">
+                                        <span class="text-cyan-400">Ready (Tersedia)</span>
+                                        <span id="statReadyLabel" class="text-gray-300">2 Unit (50%)</span>
+                                    </div>
+                                    <div class="w-full h-2.5 bg-gray-800 rounded-full overflow-hidden">
+                                        <div id="statReadyBar" class="h-full bg-cyan-400 rounded-full transition-all duration-500" style="width: 50%"></div>
+                                    </div>
+                                </div>
+
+                                <!-- Sedang Tersewa -->
+                                <div>
+                                    <div class="flex justify-between text-xs font-semibold mb-2">
+                                        <span class="text-amber-400">Sedang Tersewa</span>
+                                        <span id="statRentedLabel" class="text-gray-300">1 Unit (25%)</span>
+                                    </div>
+                                    <div class="w-full h-2.5 bg-gray-800 rounded-full overflow-hidden">
+                                        <div id="statRentedBar" class="h-full bg-amber-400 rounded-full transition-all duration-500" style="width: 25%"></div>
+                                    </div>
+                                </div>
+
+                                <!-- Perawatan -->
+                                <div>
+                                    <div class="flex justify-between text-xs font-semibold mb-2">
+                                        <span class="text-rose-400">Perawatan (Servis)</span>
+                                        <span id="statMaintLabel" class="text-gray-300">1 Unit (25%)</span>
+                                    </div>
+                                    <div class="w-full h-2.5 bg-gray-800 rounded-full overflow-hidden">
+                                        <div id="statMaintBar" class="h-full bg-rose-500 rounded-full transition-all duration-500" style="width: 25%"></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <button onclick="switchTab('armada')" class="mt-8 w-full py-3 px-4 rounded-xl bg-gray-800/80 hover:bg-gray-800 border border-gray-700 text-xs font-semibold text-gray-200 flex items-center justify-center gap-2 transition-all">
+                            <span>Kelola Master Armada</span>
+                            <i class="fa-solid fa-arrow-right"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- WIDGET RINGKASAN MONITORING GPS & KEAMANAN ARMADA -->
+                <div class="bg-[#111827] rounded-2xl border border-cyan-500/30 p-6 card-glow-cyan">
+                    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-5 border-b border-gray-800">
+                        <div class="flex items-center gap-3">
+                            <div class="w-11 h-11 rounded-xl bg-cyan-500/15 border border-cyan-500/30 flex items-center justify-center text-cyan-400">
+                                <i class="fa-solid fa-satellite-dish text-lg"></i>
+                            </div>
+                            <div>
+                                <div class="flex items-center gap-2">
+                                    <h3 class="font-bold text-white text-base">Monitoring GPS & Keamanan Armada</h3>
+                                    <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">SATELIT AKTIF</span>
+                                </div>
+                                <p class="text-xs text-gray-400 mt-0.5">Pemantauan posisi real-time, geofence batas wilayah penyewaan, dan remote engine lock.</p>
+                            </div>
+                        </div>
+                        <button onclick="switchTab('gps')" class="btn-cyan-blue px-4 py-2.5 rounded-xl text-xs font-semibold text-white flex items-center gap-2 self-start md:self-auto">
+                            <i class="fa-solid fa-map-location-dot"></i>
+                            <span>Buka Peta Live GPS</span>
+                        </button>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mt-5">
+                        <div class="bg-[#0d1322] border border-gray-800 rounded-xl p-4 flex items-center justify-between">
+                            <div>
+                                <p class="text-xs text-gray-400">Modul GPS Online</p>
+                                <p id="dashGpsOnline" class="text-lg font-bold text-emerald-400 mt-1">4 / 4 Unit</p>
+                            </div>
+                            <i class="fa-solid fa-signal text-emerald-400 text-xl"></i>
+                        </div>
+                        <div class="bg-[#0d1322] border border-gray-800 rounded-xl p-4 flex items-center justify-between">
+                            <div>
+                                <p class="text-xs text-gray-400">Status Geofence Zona</p>
+                                <p id="dashGeofenceStatus" class="text-lg font-bold text-cyan-400 mt-1">Aman (Dalam Zona)</p>
+                            </div>
+                            <i class="fa-solid fa-shield-halved text-cyan-400 text-xl"></i>
+                        </div>
+                        <div class="bg-[#0d1322] border border-gray-800 rounded-xl p-4 flex items-center justify-between">
+                            <div>
+                                <p class="text-xs text-gray-400">Unit Bergerak Aktif</p>
+                                <p id="dashMovingUnit" class="text-lg font-bold text-amber-400 mt-1">Honda HR-V RS (54 km/h)</p>
+                            </div>
+                            <i class="fa-solid fa-gauge-high text-amber-400 text-xl"></i>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ========================================================= -->
+            <!-- 2. LIVE GPS & TRACKING TAB (NEW FEATURE)                  -->
+            <!-- ========================================================= -->
+            <section id="tab-gps" class="tab-section hidden space-y-6">
+                <!-- Top GPS Control Toolbar -->
+                <div class="bg-[#111827] rounded-2xl border border-gray-800 p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                    <div class="flex flex-wrap items-center gap-3">
+                        <button id="btnToggleSim" onclick="toggleGpsSimulation()" class="px-4 py-2.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/40 text-emerald-400 text-xs font-bold flex items-center gap-2 transition-all">
+                            <i id="simIcon" class="fa-solid fa-pause"></i>
+                            <span id="simText">Simulasi Live GPS: AKTIF</span>
+                        </button>
+                        <button onclick="simulateGeofenceBreach()" class="px-3.5 py-2.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-amber-400 text-xs font-semibold flex items-center gap-2 transition-all">
+                            <i class="fa-solid fa-triangle-exclamation"></i>
+                            <span>Uji Alert Keluar Zona / Overspeed</span>
+                        </button>
+                        <button onclick="resetGpsPositions()" class="px-3.5 py-2.5 rounded-xl bg-gray-800 hover:bg-gray-700 border border-gray-700 text-gray-300 text-xs font-semibold flex items-center gap-2 transition-all">
+                            <i class="fa-solid fa-crosshairs"></i>
+                            <span>Pusatkan Peta</span>
+                        </button>
+                    </div>
+
+                    <div class="flex items-center gap-4 text-xs">
+                        <span class="flex items-center gap-1.5 text-amber-400"><span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span> Tersewa / Bergerak</span>
+                        <span class="flex items-center gap-1.5 text-cyan-400"><span class="w-2.5 h-2.5 rounded-full bg-cyan-400"></span> Ready / Terparkir</span>
+                        <span class="flex items-center gap-1.5 text-rose-400"><span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span> Perawatan / Cut-Off</span>
+                    </div>
+                </div>
+
+                <!-- Main GPS Grid: Map Left (8 cols) + Telemetry & Unit List Right (4 cols) -->
+                <div class="grid grid-cols-1 xl:grid-cols-12 gap-6">
+                    <!-- Interactive Dark Map Container -->
+                    <div class="xl:col-span-8 bg-[#111827] rounded-2xl border border-gray-800 overflow-hidden flex flex-col">
+                        <div class="px-5 py-3.5 border-b border-gray-800 flex items-center justify-between bg-[#0e1320]">
+                            <div class="flex items-center gap-2.5">
+                                <i class="fa-solid fa-earth-asia text-cyan-400"></i>
+                                <span class="text-sm font-bold text-white">Peta Satelit Real-Time Armada</span>
+                            </div>
+                            <span id="gpsLastSync" class="text-[11px] font-mono text-gray-400">Sync: Real-time (2s)</span>
+                        </div>
+                        
+                        <!-- Map Viewport -->
+                        <div class="relative w-full h-[460px] lg:h-[520px] bg-[#090d16]">
+                            <div id="gpsMap" class="w-full h-full"></div>
+                            <!-- Fallback Radar Canvas if Leaflet tiles fail offline -->
+                            <canvas id="radarFallbackCanvas" class="hidden absolute inset-0 w-full h-full pointer-events-none"></canvas>
+                            
+                            <!-- Floating Active Unit Telemetry HUD on Map -->
+                            <div id="mapHudOverlay" class="absolute bottom-4 left-4 right-4 sm:right-auto sm:w-96 bg-[#111827]/95 backdrop-blur-md border border-gray-700/90 rounded-2xl p-4 z-20 shadow-2xl">
+                                <div class="flex items-start justify-between gap-2">
+                                    <div>
+                                        <div class="flex items-center gap-2">
+                                            <span id="hudUnitName" class="font-bold text-white text-sm">Honda HR-V RS</span>
+                                            <span id="hudNopol" class="font-mono text-[11px] px-2 py-0.5 rounded bg-gray-800 text-cyan-400 border border-gray-700">B 2240 UIO</span>
+                                        </div>
+                                        <p id="hudRenter" class="text-xs text-amber-400 mt-1"><i class="fa-solid fa-user mr-1"></i> Penyewa: Siti Sarah (TRX-901)</p>
+                                    </div>
+                                    <span id="hudSpeedBadge" class="px-2.5 py-1 rounded-lg bg-amber-500/20 border border-amber-500/40 text-amber-300 font-mono text-xs font-bold">54 km/h</span>
+                                </div>
+                                <div class="mt-3 pt-2.5 border-t border-gray-800 text-[11px] text-gray-300 space-y-1">
+                                    <p id="hudLocation"><i class="fa-solid fa-location-dot text-cyan-400 mr-1.5"></i> Jl. Jend. Sudirman, Jakarta Pusat</p>
+                                    <p id="hudCoords" class="font-mono text-gray-400">Lat: -6.2088, Lng: 106.8456 • GPS: GPS-TRK-002</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Right Panel: Unit List & Remote Security Controls -->
+                    <div class="xl:col-span-4 space-y-5">
+                        <!-- Unit Selector & Telemetry Cards -->
+                        <div class="bg-[#111827] rounded-2xl border border-gray-800 p-5">
+                            <h3 class="font-bold text-white text-sm mb-3 flex items-center justify-between">
+                                <span>Daftar Unit & Telemetri GPS</span>
+                                <span class="text-xs font-normal text-gray-400">Klik unit untuk fokus</span>
+                            </h3>
+                            <div id="gpsUnitList" class="space-y-2.5 max-h-[260px] overflow-y-auto pr-1">
+                                <!-- Rendered via JS -->
+                            </div>
+                        </div>
+
+                        <!-- Remote Security & Geofence Control Panel for Selected Unit -->
+                        <div class="bg-[#111827] rounded-2xl border border-gray-800 p-5 space-y-4">
+                            <div class="flex items-center justify-between">
+                                <h3 class="font-bold text-white text-sm flex items-center gap-2">
+                                    <i class="fa-solid fa-shield-cat text-purple-400"></i>
+                                    <span>Kontrol Keamanan Unit</span>
+                                </h3>
+                                <span id="ctrlSelectedNopol" class="font-mono text-xs text-cyan-400 font-bold">B 2240 UIO</span>
+                            </div>
+
+                            <!-- Geofence Selector -->
+                            <div>
+                                <label class="block text-xs text-gray-400 mb-1.5">Batas Wilayah Operasional (Geofence)</label>
+                                <select id="ctrlGeofenceSelect" onchange="updateUnitGeofence(this.value)" class="w-full bg-[#0d1322] border border-gray-800 rounded-xl px-3.5 py-2.5 text-xs text-gray-200 focus:border-cyan-500 focus:outline-none">
+                                    <option value="Dalam Kota (Jabodetabek)">Dalam Kota (Radius 45 km)</option>
+                                    <option value="Jawa Barat & Banten">Regional (Jawa Barat & Banten)</option>
+                                    <option value="Bebas Nasional">Bebas Nasional (Luar Pulau)</option>
+                                </select>
+                            </div>
+
+                            <!-- Security Action Buttons -->
+                            <div class="grid grid-cols-2 gap-2.5 pt-1">
+                                <button id="btnEngineCutoff" onclick="openEngineModal()" class="py-2.5 px-3 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/40 text-rose-400 text-xs font-bold flex items-center justify-center gap-2 transition-all">
+                                    <i class="fa-solid fa-power-off"></i>
+                                    <span id="btnEngineText">Matikan Mesin</span>
+                                </button>
+                                <button onclick="openTripHistoryModal()" class="py-2.5 px-3 rounded-xl bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-500/40 text-cyan-400 text-xs font-bold flex items-center justify-center gap-2 transition-all">
+                                    <i class="fa-solid fa-route"></i>
+                                    <span>Riwayat Rute</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- GPS Security & Geofence Alert Log -->
+                <div class="bg-[#111827] rounded-2xl border border-gray-800 p-5">
+                    <div class="flex items-center justify-between mb-4">
+                        <div class="flex items-center gap-2">
+                            <i class="fa-solid fa-bell text-amber-400"></i>
+                            <h3 class="font-bold text-white text-sm">Log Peringatan Keamanan GPS & Geofence</h3>
+                        </div>
+                        <button onclick="clearGpsAlerts()" class="text-xs text-gray-400 hover:text-white">Bersihkan Log</button>
+                    </div>
+                    <div id="gpsAlertLogList" class="space-y-2 max-h-48 overflow-y-auto">
+                        <!-- Rendered via JS -->
+                    </div>
+                </div>
+            </section>
+
+            <!-- ========================================================= -->
+            <!-- 3. DATA ARMADA KENDARAAN TAB                              -->
+            <!-- ========================================================= -->
+            <section id="tab-armada" class="tab-section hidden">
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                    <!-- Left Form: Tambah / Edit Armada -->
+                    <div class="lg:col-span-4 bg-[#111827] rounded-2xl border border-gray-800 p-6 h-fit">
+                        <div class="flex items-center gap-2.5 mb-5">
+                            <div class="w-7 h-7 rounded-lg bg-cyan-500/20 text-cyan-400 flex items-center justify-center text-xs">
+                                <i class="fa-solid fa-plus"></i>
+                            </div>
+                            <h3 id="armadaFormTitle" class="font-bold text-white text-base">Form Tambah / Edit Armada</h3>
+                        </div>
+
+                        <form id="armadaForm" onsubmit="saveArmada(event)" class="space-y-4">
+                            <input type="hidden" id="armadaId">
+                            <div>
+                                <label class="block text-xs text-gray-400 mb-1.5">Kategori Jenis</label>
+                                <select id="armadaJenis" required class="w-full bg-[#0d1322] border border-gray-800 rounded-xl px-3.5 py-2.5 text-sm text-gray-200 focus:border-cyan-500 focus:outline-none">
+                                    <option value="Mobil">Mobil (Roda 4)</option>
+                                    <option value="Motor">Motor (Roda 2)</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-xs text-gray-400 mb-1.5">Merk & Nama Kendaraan</label>
+                                <input type="text" id="armadaNama" required placeholder="Contoh: Toyota Fortuner GR / NMAX 155" class="w-full bg-[#0d1322] border border-gray-800 rounded-xl px-3.5 py-2.5 text-sm text-gray-200 focus:border-cyan-500 focus:outline-none">
+                            </div>
+                            <div class="grid grid-cols-2 gap-3">
+                                <div>
+                                    <label class="block text-xs text-gray-400 mb-1.5">Plat Nomor (Nopol)</label>
+                                    <input type="text" id="armadaNopol" required placeholder="B 1234 ABC" class="w-full bg-[#0d1322] border border-gray-800 rounded-xl px-3.5 py-2.5 text-sm font-mono text-gray-200 uppercase focus:border-cyan-500 focus:outline-none">
+                                </div>
+                                <div>
+                                    <label class="block text-xs text-gray-400 mb-1.5">Tarif Sewa / Hari (Rp)</label>
+                                    <input type="number" id="armadaTarif" required value="350000" min="50000" step="10000" class="w-full bg-[#0d1322] border border-gray-800 rounded-xl px-3.5 py-2.5 text-sm text-gray-200 focus:border-cyan-500 focus:outline-none">
+                                </div>
+                            </div>
+                            <div class="grid grid-cols-2 gap-3">
+                                <div>
+                                    <label class="block text-xs text-gray-400 mb-1.5">Transmisi</label>
+                                    <select id="armadaTransmisi" class="w-full bg-[#0d1322] border border-gray-800 rounded-xl px-3.5 py-2.5 text-sm text-gray-200 focus:border-cyan-500 focus:outline-none">
+                                        <option value="Automatic">Automatic (AT)</option>
+                                        <option value="Manual">Manual (MT)</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block text-xs text-gray-400 mb-1.5">Status Ketersediaan</label>
+                                    <select id="armadaStatus" class="w-full bg-[#0d1322] border border-gray-800 rounded-xl px-3.5 py-2.5 text-sm text-gray-200 focus:border-cyan-500 focus:outline-none">
+                                        <option value="Tersedia">Tersedia (Ready)</option>
+                                        <option value="Tersewa">Sedang Tersewa</option>
+                                        <option value="Perawatan">Perawatan (Servis)</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <!-- GPS Module Fields -->
+                            <div class="pt-2 border-t border-gray-800/80">
+                                <p class="text-[11px] font-bold text-cyan-400 uppercase tracking-wider mb-2.5"><i class="fa-solid fa-satellite-dish mr-1"></i> Konfigurasi Perangkat GPS</p>
+                                <div class="grid grid-cols-2 gap-3">
+                                    <div>
+                                        <label class="block text-xs text-gray-400 mb-1.5">ID Perangkat GPS / IMEI</label>
+                                        <input type="text" id="armadaGpsId" required placeholder="GPS-TRK-005" class="w-full bg-[#0d1322] border border-gray-800 rounded-xl px-3.5 py-2 text-xs font-mono text-cyan-300 uppercase focus:border-cyan-500 focus:outline-none">
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs text-gray-400 mb-1.5">Status Modul GPS</label>
+                                        <select id="armadaGpsStatus" class="w-full bg-[#0d1322] border border-gray-800 rounded-xl px-3 py-2 text-xs text-gray-200 focus:border-cyan-500 focus:outline-none">
+                                            <option value="Online">Online (Aktif)</option>
+                                            <option value="Standby">Standby</option>
+                                        </select>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="flex items-center gap-3 pt-2">
+                                <button type="submit" class="flex-1 btn-cyan-blue py-3 rounded-xl text-sm font-bold text-white transition-all cursor-pointer">
+                                    Simpan Data
+                                </button>
+                                <button type="button" onclick="resetArmadaForm()" class="px-4 py-3 rounded-xl bg-gray-800 hover:bg-gray-700 text-xs font-semibold text-gray-300 transition-all">
+                                    Reset
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+
+                    <!-- Right Table: Database Armada Kendaraan -->
+                    <div class="lg:col-span-8 bg-[#111827] rounded-2xl border border-gray-800 p-6">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
+                            <h3 class="font-bold text-white text-base">Database Armada Kendaraan</h3>
+                            <input type="text" id="filterArmadaInput" onkeyup="renderArmadaTable()" placeholder="Filter merk / nopol / GPS..." class="bg-[#0d1322] border border-gray-800 rounded-xl px-3.5 py-2 text-xs text-gray-200 focus:border-cyan-500 focus:outline-none sm:w-56">
+                        </div>
+
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left border-collapse">
+                                <thead>
+                                    <tr class="border-b border-gray-800 text-[11px] font-bold uppercase text-gray-400">
+                                        <th class="py-3 px-3">JENIS</th>
+                                        <th class="py-3 px-3">NAMA ARMADA</th>
+                                        <th class="py-3 px-3">NOPOL</th>
+                                        <th class="py-3 px-3">MODUL GPS</th>
+                                        <th class="py-3 px-3">TARIF/HARI</th>
+                                        <th class="py-3 px-3">STATUS</th>
+                                        <th class="py-3 px-3 text-right">AKSI</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="armadaTableBody" class="divide-y divide-gray-800/60 text-sm">
+                                    <!-- Rendered via JS -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ========================================================= -->
+            <!-- 4. DATABASE PELANGGAN TAB                                 -->
+            <!-- ========================================================= -->
+            <section id="tab-pelanggan" class="tab-section hidden">
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                    <!-- Left Form -->
+                    <div class="lg:col-span-4 bg-[#111827] rounded-2xl border border-gray-800 p-6 h-fit">
+                        <div class="flex items-center gap-2.5 mb-5">
+                            <i class="fa-solid fa-user-plus text-purple-400"></i>
+                            <h3 class="font-bold text-white text-base">Input Pelanggan Baru</h3>
+                        </div>
+
+                        <form id="pelangganForm" onsubmit="savePelanggan(event)" class="space-y-4">
+                            <input type="hidden" id="pelangganId">
+                            <div>
+                                <label class="block text-xs text-gray-400 mb-1.5">Nama Lengkap (Sesuai KTP)</label>
+                                <input type="text" id="pelangganNama" required placeholder="Masukkan nama" class="w-full bg-[#0d1322] border border-gray-800 rounded-xl px-3.5 py-2.5 text-sm text-gray-200 focus:border-purple-500 focus:outline-none">
+                            </div>
+                            <div>
+                                <label class="block text-xs text-gray-400 mb-1.5">Nomor NIK / KTP</label>
+                                <input type="text" id="pelangganNik" required placeholder="320101xxxxxx" class="w-full bg-[#0d1322] border border-gray-800 rounded-xl px-3.5 py-2.5 text-sm font-mono text-gray-200 focus:border-purple-500 focus:outline-none">
+                            </div>
+                            <div>
+                                <label class="block text-xs text-gray-400 mb-1.5">No HP / WhatsApp</label>
+                                <input type="text" id="pelangganHp" required placeholder="08123456789" class="w-full bg-[#0d1322] border border-gray-800 rounded-xl px-3.5 py-2.5 text-sm font-mono text-gray-200 focus:border-purple-500 focus:outline-none">
+                            </div>
+                            <div>
+                                <label class="block text-xs text-gray-400 mb-1.5">Alamat Domisili</label>
+                                <textarea id="pelangganAlamat" rows="3" required placeholder="Alamat rumah" class="w-full bg-[#0d1322] border border-gray-800 rounded-xl px-3.5 py-2.5 text-sm text-gray-200 focus:border-purple-500 focus:outline-none"></textarea>
+                            </div>
+                            <div class="flex items-center gap-3 pt-2">
+                                <button type="submit" class="flex-1 btn-purple-pink py-3 rounded-xl text-sm font-bold text-white transition-all cursor-pointer">
+                                    Simpan Pelanggan
+                                </button>
+                                <button type="button" onclick="resetPelangganForm()" class="px-4 py-3 rounded-xl bg-gray-800 hover:bg-gray-700 text-xs font-semibold text-gray-300">
+                                    Reset
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+
+                    <!-- Right Table -->
+                    <div class="lg:col-span-8 bg-[#111827] rounded-2xl border border-gray-800 p-6">
+                        <h3 class="font-bold text-white text-base mb-5">Database Pelanggan Terdaftar</h3>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left border-collapse">
+                                <thead>
+                                    <tr class="border-b border-gray-800 text-[11px] font-bold uppercase text-gray-400">
+                                        <th class="py-3 px-3">NAMA PELANGGAN</th>
+                                        <th class="py-3 px-3">NIK KTP</th>
+                                        <th class="py-3 px-3">WHATSAPP</th>
+                                        <th class="py-3 px-3">ALAMAT</th>
+                                        <th class="py-3 px-3 text-right">AKSI</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="pelangganTableBody" class="divide-y divide-gray-800/60 text-sm">
+                                    <!-- Rendered via JS -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ========================================================= -->
+            <!-- 5. DATA DRIVER / SUPIR TAB                                -->
+            <!-- ========================================================= -->
+            <section id="tab-driver" class="tab-section hidden">
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                    <!-- Left Form -->
+                    <div class="lg:col-span-4 bg-[#111827] rounded-2xl border border-gray-800 p-6 h-fit">
+                        <div class="flex items-center gap-2.5 mb-5">
+                            <i class="fa-solid fa-id-badge text-emerald-400"></i>
+                            <h3 class="font-bold text-white text-base">Input Supir / Driver</h3>
+                        </div>
+
+                        <form id="driverForm" onsubmit="saveDriver(event)" class="space-y-4">
+                            <input type="hidden" id="driverId">
+                            <div>
+                                <label class="block text-xs text-gray-400 mb-1.5">Nama Lengkap Supir</label>
+                                <input type="text" id="driverNama" required placeholder="Nama supir" class="w-full bg-[#0d1322] border border-gray-800 rounded-xl px-3.5 py-2.5 text-sm text-gray-200 focus:border-emerald-500 focus:outline-none">
+                            </div>
+                            <div>
+                                <label class="block text-xs text-gray-400 mb-1.5">Nomor SIM (A/C)</label>
+                                <input type="text" id="driverSim" required placeholder="SIM-A-xxxx" class="w-full bg-[#0d1322] border border-gray-800 rounded-xl px-3.5 py-2.5 text-sm font-mono text-gray-200 uppercase focus:border-emerald-500 focus:outline-none">
+                            </div>
+                            <div>
+                                <label class="block text-xs text-gray-400 mb-1.5">No HP</label>
+                                <input type="text" id="driverHp" required placeholder="0899xxxx" class="w-full bg-[#0d1322] border border-gray-800 rounded-xl px-3.5 py-2.5 text-sm font-mono text-gray-200 focus:border-emerald-500 focus:outline-none">
+                            </div>
+                            <div>
+                                <label class="block text-xs text-gray-400 mb-1.5">Tarif Layanan / Hari (Rp)</label>
+                                <input type="number" id="driverTarif" required value="150000" min="50000" step="10000" class="w-full bg-[#0d1322] border border-gray-800 rounded-xl px-3.5 py-2.5 text-sm text-gray-200 focus:border-emerald-500 focus:outline-none">
+                            </div>
+                            <div>
+                                <label class="block text-xs text-gray-400 mb-1.5">Status Driver</label>
+                                <select id="driverStatus" class="w-full bg-[#0d1322] border border-gray-800 rounded-xl px-3.5 py-2.5 text-sm text-gray-200 focus:border-emerald-500 focus:outline-none">
+                                    <option value="Ready">Ready (Tersedia)</option>
+                                    <option value="Bertugas">Bertugas</option>
+                                </select>
+                            </div>
+                            <div class="flex items-center gap-3 pt-2">
+                                <button type="submit" class="flex-1 bg-emerald-500 hover:bg-emerald-600 py-3 rounded-xl text-sm font-bold text-gray-950 transition-all cursor-pointer shadow-lg shadow-emerald-500/20">
+                                    Simpan Driver
+                                </button>
+                                <button type="button" onclick="resetDriverForm()" class="px-4 py-3 rounded-xl bg-gray-800 hover:bg-gray-700 text-xs font-semibold text-gray-300">
+                                    Reset
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+
+                    <!-- Right Table -->
+                    <div class="lg:col-span-8 bg-[#111827] rounded-2xl border border-gray-800 p-6">
+                        <h3 class="font-bold text-white text-base mb-5">Daftar Mitra Supir Profesional</h3>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left border-collapse">
+                                <thead>
+                                    <tr class="border-b border-gray-800 text-[11px] font-bold uppercase text-gray-400">
+                                        <th class="py-3 px-3">NAMA SUPIR</th>
+                                        <th class="py-3 px-3">NO SIM</th>
+                                        <th class="py-3 px-3">NO HP</th>
+                                        <th class="py-3 px-3">TARIF/HARI</th>
+                                        <th class="py-3 px-3">STATUS</th>
+                                        <th class="py-3 px-3 text-right">AKSI</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="driverTableBody" class="divide-y divide-gray-800/60 text-sm">
+                                    <!-- Rendered via JS -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ========================================================= -->
+            <!-- 6. FORM SEWA BARU TAB                                     -->
+            <!-- ========================================================= -->
+            <section id="tab-sewa" class="tab-section hidden">
+                <div class="max-w-4xl mx-auto bg-[#111827] rounded-2xl border border-gray-800 p-6 lg:p-8 shadow-2xl">
+                    <div class="mb-6">
+                        <div class="flex items-center gap-2.5">
+                            <i class="fa-solid fa-file-signature text-cyan-400 text-lg"></i>
+                            <h3 class="font-bold text-white text-lg">Formulir Transaksi Rental Baru</h3>
+                        </div>
+                        <p class="text-xs text-gray-400 mt-1">Pilih penyewa, armada yang ready, durasi sewa, serta konfigurasi keamanan GPS untuk checkout otomatis.</p>
+                    </div>
+
+                    <form id="sewaForm" onsubmit="submitTransaksiSewa(event)" class="space-y-6">
+                        <!-- Row 1: Pelanggan & Kendaraan -->
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                            <div>
+                                <label class="block text-xs font-semibold text-gray-300 mb-2">Pilih Pelanggan <span class="text-rose-500">*</span></label>
+                                <select id="sewaPelanggan" required class="w-full bg-[#0d1322] border border-gray-800 rounded-xl px-4 py-3 text-sm text-gray-200 focus:border-cyan-500 focus:outline-none">
+                                    <!-- Populated by JS -->
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-gray-300 mb-2">Pilih Kendaraan Ready <span class="text-rose-500">*</span></label>
+                                <select id="sewaArmada" onchange="calculateSewaCost()" required class="w-full bg-[#0d1322] border border-gray-800 rounded-xl px-4 py-3 text-sm text-gray-200 focus:border-cyan-500 focus:outline-none">
+                                    <!-- Populated by JS -->
+                                </select>
+                            </div>
+                        </div>
+
+                        <!-- Row 2: Dates & Driver -->
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+                            <div>
+                                <label class="block text-xs font-semibold text-gray-300 mb-2">Tgl Mulai Sewa <span class="text-rose-500">*</span></label>
+                                <input type="date" id="sewaTglMulai" onchange="calculateSewaCost()" required class="w-full bg-[#0d1322] border border-gray-800 rounded-xl px-4 py-3 text-sm text-gray-200 focus:border-cyan-500 focus:outline-none">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-gray-300 mb-2">Tgl Pengembalian <span class="text-rose-500">*</span></label>
+                                <input type="date" id="sewaTglKembali" onchange="calculateSewaCost()" required class="w-full bg-[#0d1322] border border-gray-800 rounded-xl px-4 py-3 text-sm text-gray-200 focus:border-cyan-500 focus:outline-none">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-gray-300 mb-2">Layanan Supir</label>
+                                <select id="sewaDriver" onchange="calculateSewaCost()" class="w-full bg-[#0d1322] border border-gray-800 rounded-xl px-4 py-3 text-sm text-gray-200 focus:border-cyan-500 focus:outline-none">
+                                    <option value="none">Lepas Kunci (Tanpa Supir)</option>
+                                    <!-- Populated by JS -->
+                                </select>
+                            </div>
+                        </div>
+
+                        <!-- KONFIGURASI KEAMANAN GPS PENYEWAAN -->
+                        <div class="bg-[#0d1322] border border-cyan-500/30 rounded-2xl p-5 space-y-4">
+                            <div class="flex items-center justify-between">
+                                <div class="flex items-center gap-2">
+                                    <i class="fa-solid fa-satellite-dish text-cyan-400"></i>
+                                    <h4 class="text-xs font-bold uppercase tracking-wider text-cyan-400">Konfigurasi Keamanan GPS Penyewaan</h4>
+                                </div>
+                                <span id="sewaGpsBadge" class="text-[11px] font-mono px-2.5 py-0.5 rounded bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">Modul: GPS-TRK-001</span>
+                            </div>
+
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <div>
+                                    <label class="block text-xs text-gray-400 mb-1.5">Batas Wilayah / Geofence</label>
+                                    <select id="sewaGeofence" class="w-full bg-[#111827] border border-gray-800 rounded-xl px-3.5 py-2.5 text-xs text-gray-200 focus:border-cyan-500 focus:outline-none">
+                                        <option value="Dalam Kota (Jabodetabek)">Dalam Kota (Jabodetabek)</option>
+                                        <option value="Jawa Barat & Banten">Regional Jawa Barat & Banten</option>
+                                        <option value="Bebas Nasional">Bebas Nasional</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block text-xs text-gray-400 mb-1.5">Batas Kecepatan Maksimal (km/h)</label>
+                                    <input type="number" id="sewaMaxSpeed" value="100" min="40" max="180" class="w-full bg-[#111827] border border-gray-800 rounded-xl px-3.5 py-2.5 text-xs font-mono text-gray-200 focus:border-cyan-500 focus:outline-none">
+                                </div>
+                            </div>
+
+                            <label class="flex items-center gap-2.5 cursor-pointer pt-1">
+                                <input type="checkbox" id="sewaWaAlert" checked class="w-4 h-4 rounded bg-gray-900 border-gray-700 text-cyan-500 focus:ring-cyan-500">
+                                <span class="text-xs text-gray-300">Aktifkan Notifikasi WhatsApp & Alert Otomatis jika kendaraan keluar zona Geofence / melebihi batas kecepatan</span>
+                            </label>
+                        </div>
+
+                        <!-- RINGKASAN ESTIMASI BIAYA -->
+                        <div class="bg-[#0d1322] border border-cyan-500/25 rounded-2xl p-5">
+                            <p class="text-[11px] font-bold uppercase tracking-wider text-cyan-400 mb-4">RINGKASAN ESTIMASI BIAYA</p>
+                            <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
+                                <div>
+                                    <p class="text-xs text-gray-400">Durasi Sewa:</p>
+                                    <p id="estDurasi" class="text-base font-bold text-white mt-1">1 Hari</p>
+                                </div>
+                                <div>
+                                    <p class="text-xs text-gray-400">Biaya Kendaraan:</p>
+                                    <p id="estBiayaUnit" class="text-base font-bold text-white mt-1">Rp 750.000</p>
+                                </div>
+                                <div>
+                                    <p class="text-xs text-gray-400">Biaya Supir:</p>
+                                    <p id="estBiayaDriver" class="text-base font-bold text-white mt-1">Rp 0</p>
+                                </div>
+                                <div>
+                                    <p class="text-xs text-gray-400">Total Bayar:</p>
+                                    <p id="estTotalBayar" class="text-xl font-extrabold text-cyan-400 mt-0.5">Rp 750.000</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Row 4: Metode Pembayaran & Jaminan -->
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                            <div>
+                                <label class="block text-xs font-semibold text-gray-300 mb-2">Metode Pembayaran</label>
+                                <select id="sewaMetode" class="w-full bg-[#0d1322] border border-gray-800 rounded-xl px-4 py-3 text-sm text-gray-200 focus:border-cyan-500 focus:outline-none">
+                                    <option value="Tunai / Cash">Tunai / Cash</option>
+                                    <option value="Transfer Bank (BCA / Mandiri)">Transfer Bank (BCA / Mandiri)</option>
+                                    <option value="QRIS Digital">QRIS Digital</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-gray-300 mb-2">Jaminan KTP / Catatan</label>
+                                <input type="text" id="sewaJaminan" placeholder="Contoh: Jaminan KTP Asli + Sepeda Motor" class="w-full bg-[#0d1322] border border-gray-800 rounded-xl px-4 py-3 text-sm text-gray-200 focus:border-cyan-500 focus:outline-none">
+                            </div>
+                        </div>
+
+                        <button type="submit" class="w-full btn-cyan-purple py-4 rounded-xl text-sm font-bold text-white flex items-center justify-center gap-2 transition-all cursor-pointer">
+                            <i class="fa-solid fa-lock"></i>
+                            <span>Konfirmasi & Terbitkan Transaksi</span>
+                        </button>
+                    </form>
+                </div>
+            </section>
+
+            <!-- ========================================================= -->
+            <!-- 7. REKAP & KUITANSI TAB                                   -->
+            <!-- ========================================================= -->
+            <section id="tab-rekap" class="tab-section hidden">
+                <div class="bg-[#111827] rounded-2xl border border-gray-800 p-6">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+                        <div>
+                            <h3 class="font-bold text-white text-base">Riwayat Transaksi & Rekap Pendapatan</h3>
+                            <p class="text-xs text-gray-400 mt-0.5">Kelola pengembalian unit, pantau GPS penyewaan aktif, serta cetak nota kuitansi digital.</p>
+                        </div>
+                        <button onclick="window.print()" class="px-4 py-2.5 rounded-xl bg-gray-800 hover:bg-gray-700 border border-gray-700 text-xs font-semibold text-gray-200 flex items-center gap-2 self-start sm:self-auto">
+                            <i class="fa-solid fa-print"></i>
+                            <span>Cetak Rekap (PDF)</span>
+                        </button>
+                    </div>
+
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="border-b border-gray-800 text-[11px] font-bold uppercase text-gray-400">
+                                    <th class="py-3.5 px-3">KODE TRX</th>
+                                    <th class="py-3.5 px-3">PELANGGAN</th>
+                                    <th class="py-3.5 px-3">KENDARAAN & GPS</th>
+                                    <th class="py-3.5 px-3">DURASI</th>
+                                    <th class="py-3.5 px-3">TOTAL BIAYA</th>
+                                    <th class="py-3.5 px-3">STATUS</th>
+                                    <th class="py-3.5 px-3 text-right">AKSI</th>
+                                </tr>
+                            </thead>
+                            <tbody id="rekapTableBody" class="divide-y divide-gray-800/60 text-sm">
+                                <!-- Rendered via JS -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+        </div>
+    </main>
+
+    <!-- ========================================================= -->
+    <!-- MODALS & TOAST NOTIFICATIONS                              -->
+    <!-- ========================================================= -->
+
+    <!-- Toast Notification Banner -->
+    <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2.5 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+    <!-- Modal 1: Remote Engine Cut-Off Confirmation -->
+    <div id="engineModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-[#111827] border border-rose-500/40 rounded-2xl max-w-md w-full p-6 shadow-2xl">
+            <div class="flex items-center gap-3 text-rose-400 mb-4">
+                <div class="w-11 h-11 rounded-xl bg-rose-500/15 border border-rose-500/30 flex items-center justify-center">
+                    <i class="fa-solid fa-triangle-exclamation text-xl"></i>
+                </div>
+                <div>
+                    <h3 id="engineModalTitle" class="font-bold text-white text-base">Konfirmasi Remote Engine Cut-Off</h3>
+                    <p class="text-xs text-rose-400">Perintah Satelit GPS Relay Immobilizer</p>
+                </div>
+            </div>
+            <p id="engineModalDesc" class="text-xs text-gray-300 leading-relaxed mb-4">
+                Anda akan mengirim perintah pemutusan arus mesin jarak jauh ke modul GPS kendaraan. Pastikan kendaraan dalam kondisi kecepatan aman (&lt; 20 km/h) sebelum mengaktifkan relay cut-off.
+            </p>
+            <div class="mb-5">
+                <label class="block text-xs text-gray-400 mb-1.5">PIN Keamanan Admin (Default: <span class="font-mono text-cyan-400">1234</span>)</label>
+                <input type="password" id="engineAdminPin" placeholder="Masukkan PIN 1234" class="w-full bg-[#0d1322] border border-gray-700 rounded-xl px-3.5 py-2.5 text-sm font-mono text-white focus:border-rose-500 focus:outline-none">
+            </div>
+            <div class="flex justify-end gap-3">
+                <button onclick="closeModal('engineModal')" class="px-4 py-2.5 rounded-xl bg-gray-800 hover:bg-gray-700 text-xs font-semibold text-gray-300">Batal</button>
+                <button onclick="confirmEngineToggle()" class="px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-xs font-bold text-white">Eksekusi Perintah GPS</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal 2: Trip History (Riwayat Rute GPS) -->
+    <div id="tripModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-[#111827] border border-gray-700 rounded-2xl max-w-lg w-full p-6 shadow-2xl">
+            <div class="flex items-center justify-between pb-4 border-b border-gray-800">
+                <div>
+                    <h3 class="font-bold text-white text-base flex items-center gap-2">
+                        <i class="fa-solid fa-route text-cyan-400"></i>
+                        <span id="tripModalTitle">Riwayat Perjalanan (Trip Log)</span>
+                    </h3>
+                    <p id="tripModalSubtitle" class="text-xs text-gray-400 mt-0.5">Log titik koordinat & kecepatan modul GPS</p>
+                </div>
+                <button onclick="closeModal('tripModal')" class="text-gray-400 hover:text-white p-1">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+            <div id="tripModalBody" class="py-4 space-y-3 max-h-80 overflow-y-auto">
+                <!-- Populated by JS -->
+            </div>
+            <div class="pt-3 border-t border-gray-800 flex justify-end">
+                <button onclick="closeModal('tripModal')" class="px-4 py-2 rounded-xl bg-gray-800 hover:bg-gray-700 text-xs font-semibold text-white">Tutup</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal 3: Digital Receipt (Kuitansi Digital + Info GPS) -->
+    <div id="receiptModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-[#111827] border border-gray-700 rounded-2xl max-w-lg w-full p-6 shadow-2xl">
+            <div id="printArea" class="bg-[#0d1322] border border-gray-800 rounded-xl p-6 space-y-4">
+                <div class="flex items-center justify-between border-b border-gray-800 pb-4">
+                    <div>
+                        <h4 class="font-extrabold text-white text-lg">AutoRent <span class="text-cyan-400">MAX</span></h4>
+                        <p class="text-[11px] text-gray-400">Official Digital Rental Receipt & GPS Security</p>
+                    </div>
+                    <div class="text-right">
+                        <span id="recCode" class="font-mono font-bold text-cyan-400 text-sm">TRX-901</span>
+                        <p id="recDate" class="text-[11px] text-gray-400">02 Des 2026</p>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3 text-xs">
+                    <div>
+                        <p class="text-gray-500">Penyewa:</p>
+                        <p id="recCustomer" class="font-bold text-white mt-0.5">Siti Sarah</p>
+                    </div>
+                    <div>
+                        <p class="text-gray-500">Armada Kendaraan:</p>
+                        <p id="recVehicle" class="font-bold text-white mt-0.5">Honda HR-V RS (B 2240 UIO)</p>
+                    </div>
+                    <div>
+                        <p class="text-gray-500">Durasi & Layanan:</p>
+                        <p id="recDuration" class="font-semibold text-gray-200 mt-0.5">3 Hari • Lepas Kunci</p>
+                    </div>
+                    <div>
+                        <p class="text-gray-500">Metode Bayar:</p>
+                        <p id="recPayment" class="font-semibold text-gray-200 mt-0.5">Transfer Bank</p>
+                    </div>
+                </div>
+
+                <!-- GPS Security Block on Receipt -->
+                <div class="bg-[#111827] border border-cyan-500/30 rounded-xl p-3.5 text-xs space-y-1.5">
+                    <p class="font-bold text-cyan-400 flex items-center gap-1.5">
+                        <i class="fa-solid fa-satellite-dish"></i> KETENTUAN GPS & GEOFENCE
+                    </p>
+                    <p id="recGpsId" class="font-mono text-gray-300">ID Perangkat GPS: GPS-TRK-002 (Aktif)</p>
+                    <p id="recGeofence" class="text-gray-300">Batas Zona Operasional: Dalam Kota (Jabodetabek)</p>
+                    <p class="text-[11px] text-gray-400">Unit dilengkapi sistem pelacakan satelit 24 jam & remote engine immobilizer jika melanggar batas wilayah perjanjian.</p>
+                </div>
+
+                <div class="border-t border-gray-800 pt-3 flex items-center justify-between">
+                    <span class="text-xs font-semibold text-gray-400">TOTAL PEMBAYARAN</span>
+                    <span id="recTotal" class="text-xl font-extrabold text-emerald-400">Rp 1.800.000</span>
+                </div>
+            </div>
+
+            <div class="mt-5 flex items-center justify-end gap-3">
+                <button onclick="closeModal('receiptModal')" class="px-4 py-2.5 rounded-xl bg-gray-800 hover:bg-gray-700 text-xs font-semibold text-gray-300">Tutup</button>
+                <button onclick="window.print()" class="btn-cyan-blue px-4 py-2.5 rounded-xl text-xs font-bold text-white flex items-center gap-2">
+                    <i class="fa-solid fa-print"></i>
+                    <span>Cetak Kuitansi</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- JAVASCRIPT APPLICATION LOGIC                              -->
+    <!-- ========================================================= -->
+    <script>
+        // --- 1. INITIAL DEFAULT DATA (MATCHING SCREENSHOTS + GPS TELEMETRY) ---
+        const DEFAULT_ARMADA = [
+            {
+                id: 'ARM-1',
+                jenis: 'Mobil',
+                nama: 'Toyota Fortuner GR',
+                nopol: 'B 1001 RNT',
+                tarif: 750000,
+                transmisi: 'Automatic',
+                status: 'Tersedia',
+                gpsId: 'GPS-TRK-001',
+                gpsStatus: 'Online',
+                engineOn: false,
+                speed: 0,
+                lat: -6.1754,
+                lng: 106.8272,
+                location: 'Pool Utama AutoRent, Gambir, Jakarta Pusat',
+                geofence: 'Dalam Kota (Jabodetabek)',
+                maxSpeed: 100,
+                trips: [
+                    { time: '08:00 WIB', desc: 'Terparkir di Pool Utama AutoRent', speed: '0 km/h' },
+                    { time: 'Kemarin 17:30', desc: 'Selesai cuci & inspeksi GPS', speed: '0 km/h' }
+                ]
+            },
+            {
+                id: 'ARM-2',
+                jenis: 'Mobil',
+                nama: 'Honda HR-V RS',
+                nopol: 'B 2240 UIO',
+                tarif: 450000,
+                transmisi: 'Automatic',
+                status: 'Tersewa',
+                gpsId: 'GPS-TRK-002',
+                gpsStatus: 'Online',
+                engineOn: true,
+                speed: 54,
+                lat: -6.2088,
+                lng: 106.8456,
+                location: 'Jl. Jend. Sudirman Kav. 21, Jakarta Selatan',
+                geofence: 'Dalam Kota (Jabodetabek)',
+                maxSpeed: 100,
+                trips: [
+                    { time: '09:45 WIB', desc: 'Melintas di Jl. Jend. Sudirman menuju Semanggi', speed: '54 km/h' },
+                    { time: '09:15 WIB', desc: 'Berangkat dari Jl. Merdeka, Bandung / Tol Cipularang', speed: '78 km/h' },
+                    { time: '08:30 WIB', desc: 'Mesin dinyalakan oleh penyewa (Siti Sarah)', speed: '0 km/h' }
+                ]
+            },
+            {
+                id: 'ARM-3',
+                jenis: 'Motor',
+                nama: 'Yamaha NMAX 155',
+                nopol: 'B 6612 PQR',
+                tarif: 130000,
+                transmisi: 'Automatic',
+                status: 'Tersedia',
+                gpsId: 'GPS-TRK-003',
+                gpsStatus: 'Online',
+                engineOn: false,
+                speed: 0,
+                lat: -6.1931,
+                lng: 106.8218,
+                location: 'Pool Utama AutoRent, Thamrin, Jakarta Pusat',
+                geofence: 'Dalam Kota (Jabodetabek)',
+                maxSpeed: 80,
+                trips: [
+                    { time: '07:45 WIB', desc: 'Standby Ready di Garasi Motor', speed: '0 km/h' }
+                ]
+            },
+            {
+                id: 'ARM-4',
+                jenis: 'Motor',
+                nama: 'Honda Vespa Primavera',
+                nopol: 'B 4110 TGB',
+                tarif: 175000,
+                transmisi: 'Automatic',
+                status: 'Perawatan',
+                gpsId: 'GPS-TRK-004',
+                gpsStatus: 'Standby',
+                engineOn: false,
+                speed: 0,
+                lat: -6.2250,
+                lng: 106.8015,
+                location: 'Bengkel Mitra Resmi, Kebayoran Baru',
+                geofence: 'Dalam Kota (Jabodetabek)',
+                maxSpeed: 80,
+                trips: [
+                    { time: '09:00 WIB', desc: 'Servis berkala & kalibrasi sensor GPS', speed: '0 km/h' }
+                ]
+            }
+        ];
+
+        const DEFAULT_PELANGGAN = [
+            { id: 'PLG-1', nama: 'Budi Pratama', nik: '3201992810001', hp: '081234567890', alamat: 'Jl. Sudirman No. 12, Jakarta' },
+            { id: 'PLG-2', nama: 'Siti Sarah', nik: '3201992810002', hp: '085711223344', alamat: 'Jl. Merdeka No. 45, Bandung' }
+        ];
+
+        const DEFAULT_DRIVER = [
+            { id: 'DRV-1', nama: 'Rudi Widodo', sim: 'SIM-A-88912', hp: '08987654321', tarif: 150000, status: 'Ready' },
+            { id: 'DRV-2', nama: 'Ahmad Fauzi', sim: 'SIM-A-55412', hp: '08778899001', tarif: 150000, status: 'Bertugas' }
+        ];
+
+        const DEFAULT_TRANSAKSI = [
+            {
+                kode: 'TRX-901',
+                pelangganId: 'PLG-2',
+                pelangganNama: 'Siti Sarah',
+                armadaId: 'ARM-2',
+                armadaNama: 'Honda HR-V RS',
+                nopol: 'B 2240 UIO',
+                gpsId: 'GPS-TRK-002',
+                tglMulai: '2026-12-01',
+                tglKembali: '2026-12-04',
+                durasi: 3,
+                driverNama: 'Lepas Kunci',
+                totalBiaya: 1800000,
+                metode: 'Transfer Bank',
+                jaminan: 'KTP Asli + Deposit',
+                geofence: 'Dalam Kota (Jabodetabek)',
+                maxSpeed: 100,
+                status: 'Aktif'
+            }
+        ];
+
+        const DEFAULT_GPS_ALERTS = [
+            { id: 1, time: '09:42 WIB', type: 'info', unit: 'Honda HR-V RS (B 2240 UIO)', msg: 'Unit terpantau aktif bergerak di Jl. Jend. Sudirman (54 km/h) - Dalam Zona Aman.' },
+            { id: 2, time: '08:30 WIB', type: 'success', unit: 'Honda HR-V RS (B 2240 UIO)', msg: 'Kunci kontak ON • Telemetry Sat-Link terhubung dengan penyewa Siti Sarah.' }
+        ];
+
+        // --- 2. APPLICATION STATE (LOCALSTORAGE BACKED) ---
+        let state = {
+            armada: JSON.parse(localStorage.getItem('autorent_armada')) || DEFAULT_ARMADA,
+            pelanggan: JSON.parse(localStorage.getItem('autorent_pelanggan')) || DEFAULT_PELANGGAN,
+            driver: JSON.parse(localStorage.getItem('autorent_driver')) || DEFAULT_DRIVER,
+            transaksi: JSON.parse(localStorage.getItem('autorent_transaksi')) || DEFAULT_TRANSAKSI,
+            gpsAlerts: JSON.parse(localStorage.getItem('autorent_gps_alerts')) || DEFAULT_GPS_ALERTS,
+            selectedGpsUnitId: 'ARM-2',
+            isSimulating: true
+        };
+
+        function saveState() {
+            localStorage.setItem('autorent_armada', JSON.stringify(state.armada));
+            localStorage.setItem('autorent_pelanggan', JSON.stringify(state.pelanggan));
+            localStorage.setItem('autorent_driver', JSON.stringify(state.driver));
+            localStorage.setItem('autorent_transaksi', JSON.stringify(state.transaksi));
+            localStorage.setItem('autorent_gps_alerts', JSON.stringify(state.gpsAlerts));
+            refreshAllUI();
+        }
+
+        function resetDemoData() {
+            localStorage.clear();
+            state.armada = JSON.parse(JSON.stringify(DEFAULT_ARMADA));
+            state.pelanggan = JSON.parse(JSON.stringify(DEFAULT_PELANGGAN));
+            state.driver = JSON.parse(JSON.stringify(DEFAULT_DRIVER));
+            state.transaksi = JSON.parse(JSON.stringify(DEFAULT_TRANSAKSI));
+            state.gpsAlerts = JSON.parse(JSON.stringify(DEFAULT_GPS_ALERTS));
+            state.selectedGpsUnitId = 'ARM-2';
+            saveState();
+            showToast('Data berhasil dikembalikan ke pengaturan awal!', 'info');
+        }
+
+        // --- 3. FORMATTING & HELPER UTILITIES ---
+        function formatRupiah(num) {
+            return 'Rp ' + Number(num).toLocaleString('id-ID');
+        }
+
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toastContainer');
+            const colors = {
+                success: 'border-emerald-500/50 bg-[#111827] text-emerald-400',
+                warning: 'border-amber-500/50 bg-[#111827] text-amber-400',
+                danger: 'border-rose-500/50 bg-[#111827] text-rose-400',
+                info: 'border-cyan-500/50 bg-[#111827] text-cyan-400'
+            };
+            const icons = {
+                success: 'fa-circle-check',
+                warning: 'fa-triangle-exclamation',
+                danger: 'fa-shield-virus',
+                info: 'fa-satellite-dish'
+            };
+
+            const toast = document.createElement('div');
+            toast.className = `pointer-events-auto border ${colors[type] || colors.info} rounded-xl p-3.5 shadow-2xl flex items-start gap-3 text-xs font-medium transition-all duration-300`;
+            toast.innerHTML = `
+                <i class="fa-solid ${icons[type] || icons.info} text-base mt-0.5"></i>
+                <div class="flex-1 text-gray-200">${message}</div>
+            `;
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                setTimeout(() => toast.remove(), 300);
+            }, 4000);
+        }
+
+        function openModal(id) {
+            document.getElementById(id).classList.remove('hidden');
+        }
+        function closeModal(id) {
+            document.getElementById(id).classList.add('hidden');
+        }
+
+        // --- 4. NAVIGATION & SIDEBAR LOGIC ---
+        const TAB_META = {
+            dashboard: { title: 'Dashboard Overview', sub: 'Pantau performa rental kendaraan, aktivitas transaksi, dan telemetri GPS secara real-time.' },
+            gps: { title: 'Live GPS & Tracking Armada', sub: 'Pelacakan satelit real-time, pengaturan batas wilayah (Geofence), dan kontrol keamanan jarak jauh.' },
+            armada: { title: 'Master Data Armada', sub: 'Kelola daftar unit mobil dan motor beserta konfigurasi perangkat GPS tracker.' },
+            pelanggan: { title: 'Database Pelanggan', sub: 'Manajemen data diri, NIK KTP, dan kontak penyewaan pelanggan.' },
+            driver: { title: 'Data Supir / Driver', sub: 'Kelola ketersediaan mitra supir profesional dan tarif layanan harian.' },
+            sewa: { title: 'Form Transaksi Sewa', sub: 'Proses pesanan sewa baru dengan kalkulasi biaya & aktivasi keamanan GPS otomatis.' },
+            rekap: { title: 'Rekap Transaksi & Kuitansi', sub: 'Riwayat lengkap transaksi sewa, pelacakan unit aktif, pengembalian, dan kuitansi digital.' }
+        };
+
+        function switchTab(tabId) {
+            // Hide all sections
+            document.querySelectorAll('.tab-section').forEach(sec => sec.classList.add('hidden'));
+            const target = document.getElementById('tab-' + tabId);
+            if (target) target.classList.remove('hidden');
+
+            // Update nav button styles
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                btn.classList.remove('nav-item-active', 'text-cyan-400');
+                btn.classList.add('text-gray-400');
+            });
+            const activeBtn = document.getElementById('nav-' + tabId);
+            if (activeBtn) {
+                activeBtn.classList.add('nav-item-active');
+                activeBtn.classList.remove('text-gray-400');
+            }
+
+            // Update header title
+            if (TAB_META[tabId]) {
+                document.getElementById('pageTitle').textContent = TAB_META[tabId].title;
+                document.getElementById('pageSubtitle').textContent = TAB_META[tabId].sub;
+            }
+
+            // Close mobile sidebar if open
+            const sidebar = document.getElementById('sidebar');
+            if (!sidebar.classList.contains('-translate-x-full') && window.innerWidth < 1024) {
+                toggleSidebar();
+            }
+
+            // Special tab hooks
+            if (tabId === 'gps') {
+                setTimeout(() => {
+                    initGpsMap();
+                    if (leafletMap) leafletMap.invalidateSize();
+                    updateGpsUI();
+                }, 100);
+            } else if (tabId === 'sewa') {
+                populateSewaDropdowns();
+                calculateSewaCost();
+            }
+        }
+
+        function toggleSidebar() {
+            const sidebar = document.getElementById('sidebar');
+            const overlay = document.getElementById('sidebarOverlay');
+            sidebar.classList.toggle('-translate-x-full');
+            overlay.classList.toggle('hidden');
+        }
+
+        // --- 5. GLOBAL QUICK SEARCH ---
+        function handleGlobalSearch(query) {
+            const dropdown = document.getElementById('globalSearchDropdown');
+            const q = query.trim().toLowerCase();
+            if (!q) {
+                dropdown.classList.add('hidden');
+                return;
+            }
+
+            let resultsHtml = '';
+            // Search Armada & GPS
+            state.armada.forEach(a => {
+                if (a.nama.toLowerCase().includes(q) || a.nopol.toLowerCase().includes(q) || a.gpsId.toLowerCase().includes(q)) {
+                    resultsHtml += `
+                        <div onclick="trackSpecificUnit('${a.id}'); document.getElementById('globalSearchDropdown').classList.add('hidden');" class="p-2.5 hover:bg-gray-800 rounded-xl cursor-pointer flex items-center justify-between">
+                            <div>
+                                <p class="text-xs font-bold text-white">${a.nama} <span class="font-mono text-cyan-400">(${a.nopol})</span></p>
+                                <p class="text-[11px] text-gray-400">${a.gpsId} • Status: ${a.status}</p>
+                            </div>
+                            <span class="text-[10px] px-2 py-0.5 rounded bg-cyan-500/20 text-cyan-400">Lacak GPS</span>
+                        </div>
+                    `;
+                }
+            });
+
+            // Search Transaksi
+            state.transaksi.forEach(t => {
+                if (t.kode.toLowerCase().includes(q) || t.pelangganNama.toLowerCase().includes(q) || t.armadaNama.toLowerCase().includes(q)) {
+                    resultsHtml += `
+                        <div onclick="switchTab('rekap'); document.getElementById('globalSearchDropdown').classList.add('hidden');" class="p-2.5 hover:bg-gray-800 rounded-xl cursor-pointer flex items-center justify-between">
+                            <div>
+                                <p class="text-xs font-bold text-amber-400">${t.kode} - ${t.pelangganNama}</p>
+                                <p class="text-[11px] text-gray-400">${t.armadaNama} • ${formatRupiah(t.totalBiaya)}</p>
+                            </div>
+                            <span class="text-[10px] px-2 py-0.5 rounded bg-amber-500/20 text-amber-400">Transaksi</span>
+                        </div>
+                    `;
+                }
+            });
+
+            dropdown.innerHTML = resultsHtml || `<p class="p-3 text-xs text-gray-400 text-center">Tidak ada hasil untuk "${query}"</p>`;
+            dropdown.classList.remove('hidden');
+        }
+
+        // --- 6. DASHBOARD METRICS RENDER ---
+        function renderDashboard() {
+            const total = state.armada.length;
+            const mobilCount = state.armada.filter(a => a.jenis === 'Mobil').length;
+            const motorCount = state.armada.filter(a => a.jenis === 'Motor').length;
+            const readyCount = state.armada.filter(a => a.status === 'Tersedia').length;
+            const rentedCount = state.armada.filter(a => a.status === 'Tersewa').length;
+            const maintCount = state.armada.filter(a => a.status === 'Perawatan').length;
+
+            document.getElementById('kpiTotalArmada').textContent = total;
+            document.getElementById('kpiArmadaDetail').textContent = `${mobilCount} Mobil • ${motorCount} Motor`;
+            document.getElementById('kpiTersewa').textContent = rentedCount;
+            document.getElementById('kpiPelanggan').textContent = state.pelanggan.length;
+
+            const totalRev = state.transaksi.reduce((acc, t) => acc + Number(t.totalBiaya || 0), 0);
+            document.getElementById('kpiRevenue').textContent = formatRupiah(totalRev);
+
+            // Availability bars
+            const pReady = total ? Math.round((readyCount / total) * 100) : 0;
+            const pRented = total ? Math.round((rentedCount / total) * 100) : 0;
+            const pMaint = total ? Math.round((maintCount / total) * 100) : 0;
+
+            document.getElementById('statReadyLabel').textContent = `${readyCount} Unit (${pReady}%)`;
+            document.getElementById('statReadyBar').style.width = `${pReady}%`;
+
+            document.getElementById('statRentedLabel').textContent = `${rentedCount} Unit (${pRented}%)`;
+            document.getElementById('statRentedBar').style.width = `${pRented}%`;
+
+            document.getElementById('statMaintLabel').textContent = `${maintCount} Unit (${pMaint}%)`;
+            document.getElementById('statMaintBar').style.width = `${pMaint}%`;
+
+            // GPS Summary Widget
+            const onlineGps = state.armada.filter(a => a.gpsStatus === 'Online').length;
+            document.getElementById('dashGpsOnline').textContent = `${onlineGps} / ${total} Unit`;
+            const movingUnit = state.armada.find(a => a.status === 'Tersewa') || state.armada[0];
+            if (movingUnit) {
+                document.getElementById('dashMovingUnit').textContent = `${movingUnit.nama} (${movingUnit.speed} km/h)`;
+            }
+        }
+
+        // --- 7. MASTER DATA ARMADA CRUD ---
+        function renderArmadaTable() {
+            const tbody = document.getElementById('armadaTableBody');
+            const filter = (document.getElementById('filterArmadaInput')?.value || '').toLowerCase();
+
+            const filtered = state.armada.filter(a =>
+                a.nama.toLowerCase().includes(filter) ||
+                a.nopol.toLowerCase().includes(filter) ||
+                a.gpsId.toLowerCase().includes(filter)
+            );
+
+            tbody.innerHTML = filtered.map(a => {
+                const jenisBadge = a.jenis === 'Mobil'
+                    ? 'bg-blue-500/15 text-blue-400 border-blue-500/30'
+                    : 'bg-purple-500/15 text-purple-400 border-purple-500/30';
+
+                let statusBadge = 'bg-cyan-500/15 text-cyan-400 border-cyan-500/30';
+                if (a.status === 'Tersewa') statusBadge = 'bg-amber-500/15 text-amber-400 border-amber-500/30';
+                if (a.status === 'Perawatan') statusBadge = 'bg-rose-500/15 text-rose-400 border-rose-500/30';
+
+                const gpsBadge = a.gpsStatus === 'Online'
+                    ? 'text-emerald-400'
+                    : 'text-gray-400';
+
+                return `
+                    <tr class="hover:bg-gray-800/30 transition-colors">
+                        <td class="py-3.5 px-3">
+                            <span class="text-xs font-semibold px-2.5 py-1 rounded-lg border ${jenisBadge}">${a.jenis}</span>
+                        </td>
+                        <td class="py-3.5 px-3">
+                            <span class="font-bold text-white">${a.nama}</span>
+                            <span class="text-xs text-gray-500 ml-1">(${a.transmisi})</span>
+                        </td>
+                        <td class="py-3.5 px-3 font-mono text-xs text-gray-300">${a.nopol}</td>
+                        <td class="py-3.5 px-3">
+                            <div class="flex items-center gap-1.5 font-mono text-xs ${gpsBadge}">
+                                <span class="w-1.5 h-1.5 rounded-full ${a.gpsStatus === 'Online' ? 'bg-emerald-400' : 'bg-gray-500'}"></span>
+                                <span>${a.gpsId}</span>
+                            </div>
+                        </td>
+                        <td class="py-3.5 px-3 font-semibold text-cyan-400">${formatRupiah(a.tarif)}</td>
+                        <td class="py-3.5 px-3">
+                            <span class="text-xs font-semibold px-2.5 py-1 rounded-full border ${statusBadge}">${a.status}</span>
+                        </td>
+                        <td class="py-3.5 px-3 text-right space-x-2">
+                            <button onclick="trackSpecificUnit('${a.id}')" title="Lacak GPS" class="text-emerald-400 hover:text-emerald-300 p-1">
+                                <i class="fa-solid fa-location-crosshairs"></i>
+                            </button>
+                            <button onclick="editArmada('${a.id}')" title="Edit" class="text-cyan-400 hover:text-cyan-300 p-1">
+                                <i class="fa-solid fa-pen"></i>
+                            </button>
+                            <button onclick="deleteArmada('${a.id}')" title="Hapus" class="text-rose-400 hover:text-rose-300 p-1">
+                                <i class="fa-solid fa-trash"></i>
+                            </button>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function saveArmada(e) {
+            e.preventDefault();
+            const id = document.getElementById('armadaId').value;
+            const data = {
+                id: id || 'ARM-' + Date.now(),
+                jenis: document.getElementById('armadaJenis').value,
+                nama: document.getElementById('armadaNama').value.trim(),
+                nopol: document.getElementById('armadaNopol').value.trim().toUpperCase(),
+                tarif: Number(document.getElementById('armadaTarif').value),
+                transmisi: document.getElementById('armadaTransmisi').value,
+                status: document.getElementById('armadaStatus').value,
+                gpsId: document.getElementById('armadaGpsId').value.trim().toUpperCase(),
+                gpsStatus: document.getElementById('armadaGpsStatus').value,
+                engineOn: document.getElementById('armadaStatus').value === 'Tersewa',
+                speed: document.getElementById('armadaStatus').value === 'Tersewa' ? 45 : 0,
+                lat: -6.1850 + (Math.random() * 0.04 - 0.02),
+                lng: 106.8250 + (Math.random() * 0.04 - 0.02),
+                location: 'Jakarta Pusat (Terpantau GPS)',
+                geofence: 'Dalam Kota (Jabodetabek)',
+                maxSpeed: 100,
+                trips: [{ time: 'Baru saja', desc: 'Perangkat GPS terdaftar di sistem AutoRent MAX', speed: '0 km/h' }]
+            };
+
+            if (id) {
+                const idx = state.armada.findIndex(a => a.id === id);
+                if (idx !== -1) {
+                    data.lat = state.armada[idx].lat;
+                    data.lng = state.armada[idx].lng;
+                    data.location = state.armada[idx].location;
+                    data.trips = state.armada[idx].trips;
+                    state.armada[idx] = data;
+                }
+                showToast('Data armada & modul GPS diperbarui!', 'success');
+            } else {
+                state.armada.push(data);
+                showToast('Armada baru beserta modul GPS berhasil ditambahkan!', 'success');
+            }
+
+            resetArmadaForm();
+            saveState();
+        }
+
+        function editArmada(id) {
+            const a = state.armada.find(item => item.id === id);
+            if (!a) return;
+            document.getElementById('armadaId').value = a.id;
+            document.getElementById('armadaJenis').value = a.jenis;
+            document.getElementById('armadaNama').value = a.nama;
+            document.getElementById('armadaNopol').value = a.nopol;
+            document.getElementById('armadaTarif').value = a.tarif;
+            document.getElementById('armadaTransmisi').value = a.transmisi;
+            document.getElementById('armadaStatus').value = a.status;
+            document.getElementById('armadaGpsId').value = a.gpsId;
+            document.getElementById('armadaGpsStatus').value = a.gpsStatus;
+        }
+
+        function deleteArmada(id) {
+            state.armada = state.armada.filter(a => a.id !== id);
+            saveState();
+            showToast('Unit armada dihapus dari database.', 'warning');
+        }
+
+        function resetArmadaForm() {
+            document.getElementById('armadaForm').reset();
+            document.getElementById('armadaId').value = '';
+            document.getElementById('armadaTarif').value = 350000;
+        }
+
+        // --- 8. DATABASE PELANGGAN CRUD ---
+        function renderPelangganTable() {
+            const tbody = document.getElementById('pelangganTableBody');
+            tbody.innerHTML = state.pelanggan.map(p => `
+                <tr class="hover:bg-gray-800/30 transition-colors">
+                    <td class="py-3.5 px-3 font-bold text-white">${p.nama}</td>
+                    <td class="py-3.5 px-3 font-mono text-xs text-gray-300">${p.nik}</td>
+                    <td class="py-3.5 px-3 font-mono text-xs text-cyan-400">${p.hp}</td>
+                    <td class="py-3.5 px-3 text-xs text-gray-300">${p.alamat}</td>
+                    <td class="py-3.5 px-3 text-right space-x-2">
+                        <button onclick="editPelanggan('${p.id}')" class="text-purple-400 hover:text-purple-300 p-1"><i class="fa-solid fa-pen"></i></button>
+                        <button onclick="deletePelanggan('${p.id}')" class="text-rose-400 hover:text-rose-300 p-1"><i class="fa-solid fa-trash"></i></button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        function savePelanggan(e) {
+            e.preventDefault();
+            const id = document.getElementById('pelangganId').value;
+            const data = {
+                id: id || 'PLG-' + Date.now(),
+                nama: document.getElementById('pelangganNama').value.trim(),
+                nik: document.getElementById('pelangganNik').value.trim(),
+                hp: document.getElementById('pelangganHp').value.trim(),
+                alamat: document.getElementById('pelangganAlamat').value.trim()
+            };
+
+            if (id) {
+                const idx = state.pelanggan.findIndex(p => p.id === id);
+                if (idx !== -1) state.pelanggan[idx] = data;
+                showToast('Data pelanggan diperbarui!', 'success');
+            } else {
+                state.pelanggan.push(data);
+                showToast('Pelanggan baru tersimpan!', 'success');
+            }
+            resetPelangganForm();
+            saveState();
+        }
+
+        function editPelanggan(id) {
+            const p = state.pelanggan.find(item => item.id === id);
+            if (!p) return;
+            document.getElementById('pelangganId').value = p.id;
+            document.getElementById('pelangganNama').value = p.nama;
+            document.getElementById('pelangganNik').value = p.nik;
+            document.getElementById('pelangganHp').value = p.hp;
+            document.getElementById('pelangganAlamat').value = p.alamat;
+        }
+
+        function deletePelanggan(id) {
+            state.pelanggan = state.pelanggan.filter(p => p.id !== id);
+            saveState();
+            showToast('Data pelanggan dihapus.', 'warning');
+        }
+
+        function resetPelangganForm() {
+            document.getElementById('pelangganForm').reset();
+            document.getElementById('pelangganId').value = '';
+        }
+
+        // --- 9. DATA DRIVER / SUPIR CRUD ---
+        function renderDriverTable() {
+            const tbody = document.getElementById('driverTableBody');
+            tbody.innerHTML = state.driver.map(d => {
+                const badge = d.status === 'Ready'
+                    ? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30'
+                    : 'bg-amber-500/15 text-amber-400 border-amber-500/30';
+                return `
+                    <tr class="hover:bg-gray-800/30 transition-colors">
+                        <td class="py-3.5 px-3 font-bold text-white">${d.nama}</td>
+                        <td class="py-3.5 px-3 font-mono text-xs text-gray-300">${d.sim}</td>
+                        <td class="py-3.5 px-3 font-mono text-xs text-gray-300">${d.hp}</td>
+                        <td class="py-3.5 px-3 font-semibold text-emerald-400">${formatRupiah(d.tarif)}</td>
+                        <td class="py-3.5 px-3"><span class="text-xs font-semibold px-2.5 py-1 rounded-full border ${badge}">${d.status}</span></td>
+                        <td class="py-3.5 px-3 text-right space-x-2">
+                            <button onclick="editDriver('${d.id}')" class="text-emerald-400 hover:text-emerald-300 p-1"><i class="fa-solid fa-pen"></i></button>
+                            <button onclick="deleteDriver('${d.id}')" class="text-rose-400 hover:text-rose-300 p-1"><i class="fa-solid fa-trash"></i></button>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function saveDriver(e) {
+            e.preventDefault();
+            const id = document.getElementById('driverId').value;
+            const data = {
+                id: id || 'DRV-' + Date.now(),
+                nama: document.getElementById('driverNama').value.trim(),
+                sim: document.getElementById('driverSim').value.trim().toUpperCase(),
+                hp: document.getElementById('driverHp').value.trim(),
+                tarif: Number(document.getElementById('driverTarif').value),
+                status: document.getElementById('driverStatus').value
+            };
+
+            if (id) {
+                const idx = state.driver.findIndex(d => d.id === id);
+                if (idx !== -1) state.driver[idx] = data;
+                showToast('Data supir diperbarui!', 'success');
+            } else {
+                state.driver.push(data);
+                showToast('Mitra supir baru tersimpan!', 'success');
+            }
+            resetDriverForm();
+            saveState();
+        }
+
+        function editDriver(id) {
+            const d = state.driver.findIndex(item => item.id === id);
+            if (d === -1) return;
+            const item = state.driver[d];
+            document.getElementById('driverId').value = item.id;
+            document.getElementById('driverNama').value = item.nama;
+            document.getElementById('driverSim').value = item.sim;
+            document.getElementById('driverHp').value = item.hp;
+            document.getElementById('driverTarif').value = item.tarif;
+            document.getElementById('driverStatus').value = item.status;
+        }
+
+        function deleteDriver(id) {
+            state.driver = state.driver.filter(d => d.id !== id);
+            saveState();
+            showToast('Data supir dihapus.', 'warning');
+        }
+
+        function resetDriverForm() {
+            document.getElementById('driverForm').reset();
+            document.getElementById('driverId').value = '';
+            document.getElementById('driverTarif').value = 150000;
+        }
+
+        // --- 10. FORM SEWA BARU & COST CALCULATION ---
+        function populateSewaDropdowns() {
+            const plgSel = document.getElementById('sewaPelanggan');
+            plgSel.innerHTML = state.pelanggan.map(p =>
+                `<option value="${p.id}">${p.nama} (${p.nik})</option>`
+            ).join('');
+
+            const armSel = document.getElementById('sewaArmada');
+            const readyUnits = state.armada.filter(a => a.status === 'Tersedia');
+            if (readyUnits.length === 0) {
+                armSel.innerHTML = `<option value="">-- Tidak ada unit Ready --</option>`;
+            } else {
+                armSel.innerHTML = readyUnits.map(a =>
+                    `<option value="${a.id}">[${a.jenis}] ${a.nama} - ${a.nopol} (${formatRupiah(a.tarif)}/hr)</option>`
+                ).join('');
+            }
+
+            const drvSel = document.getElementById('sewaDriver');
+            const readyDrivers = state.driver.filter(d => d.status === 'Ready');
+            drvSel.innerHTML = `<option value="none">Lepas Kunci (Tanpa Supir)</option>` +
+                readyDrivers.map(d => `<option value="${d.id}">${d.nama} (+${formatRupiah(d.tarif)}/hr)</option>`).join('');
+
+            // Set default dates if empty
+            const tglMulai = document.getElementById('sewaTglMulai');
+            const tglKembali = document.getElementById('sewaTglKembali');
+            if (!tglMulai.value) {
+                tglMulai.value = '2026-12-02';
+                tglKembali.value = '2026-12-03';
+            }
+        }
+
+        function calculateSewaCost() {
+            const armId = document.getElementById('sewaArmada').value;
+            const drvId = document.getElementById('sewaDriver').value;
+            const startStr = document.getElementById('sewaTglMulai').value;
+            const endStr = document.getElementById('sewaTglKembali').value;
+
+            let days = 1;
+            if (startStr && endStr) {
+                const diff = (new Date(endStr) - new Date(startStr)) / (1000 * 60 * 60 * 24);
+                days = diff >= 1 ? Math.round(diff) : 1;
+            }
+
+            const arm = state.armada.find(a => a.id === armId);
+            const drv = state.driver.find(d => d.id === drvId);
+
+            if (arm) {
+                document.getElementById('sewaGpsBadge').textContent = `Modul: ${arm.gpsId} (${arm.gpsStatus})`;
+            }
+
+            const unitCost = arm ? arm.tarif * days : 0;
+            const driverCost = drv ? drv.tarif * days : 0;
+            const total = unitCost + driverCost;
+
+            document.getElementById('estDurasi').textContent = `${days} Hari`;
+            document.getElementById('estBiayaUnit').textContent = formatRupiah(unitCost);
+            document.getElementById('estBiayaDriver').textContent = formatRupiah(driverCost);
+            document.getElementById('estTotalBayar').textContent = formatRupiah(total);
+
+            return { days, unitCost, driverCost, total };
+        }
+
+        function submitTransaksiSewa(e) {
+            e.preventDefault();
+            const plgId = document.getElementById('sewaPelanggan').value;
+            const armId = document.getElementById('sewaArmada').value;
+            const drvId = document.getElementById('sewaDriver').value;
+
+            if (!armId) {
+                showToast('Pilih armada kendaraan yang tersedia terlebih dahulu!', 'warning');
+                return;
+            }
+
+            const plg = state.pelanggan.find(p => p.id === plgId);
+            const arm = state.armada.find(a => a.id === armId);
+            const drv = state.driver.find(d => d.id === drvId);
+            const { days, total } = calculateSewaCost();
+
+            const geofence = document.getElementById('sewaGeofence').value;
+            const maxSpeed = Number(document.getElementById('sewaMaxSpeed').value);
+            const kodeTrx = 'TRX-' + Math.floor(902 + Math.random() * 95);
+
+            const newTrx = {
+                kode: kodeTrx,
+                pelangganId: plg.id,
+                pelangganNama: plg.nama,
+                armadaId: arm.id,
+                armadaNama: arm.nama,
+                nopol: arm.nopol,
+                gpsId: arm.gpsId,
+                tglMulai: document.getElementById('sewaTglMulai').value,
+                tglKembali: document.getElementById('sewaTglKembali').value,
+                durasi: days,
+                driverNama: drv ? drv.nama : 'Lepas Kunci',
+                totalBiaya: total,
+                metode: document.getElementById('sewaMetode').value,
+                jaminan: document.getElementById('sewaJaminan').value || 'KTP Asli Terverifikasi',
+                geofence: geofence,
+                maxSpeed: maxSpeed,
+                status: 'Aktif'
+            };
+
+            // Update Armada status & GPS telemetry
+            arm.status = 'Tersewa';
+            arm.engineOn = true;
+            arm.speed = 42;
+            arm.geofence = geofence;
+            arm.maxSpeed = maxSpeed;
+            arm.trips.unshift({
+                time: 'Baru saja',
+                desc: `Sewa aktif oleh ${plg.nama} (${kodeTrx}) • Geofence: ${geofence}`,
+                speed: '42 km/h'
+            });
+
+            if (drv) drv.status = 'Bertugas';
+
+            state.transaksi.unshift(newTrx);
+            state.gpsAlerts.unshift({
+                id: Date.now(),
+                time: 'Baru saja',
+                type: 'info',
+                unit: `${arm.nama} (${arm.nopol})`,
+                msg: `Transaksi ${kodeTrx} dimulai. Geofence "${geofence}" & batas kecepatan ${maxSpeed} km/h aktif.`
+            });
+
+            state.selectedGpsUnitId = arm.id;
+            saveState();
+            showToast(`Transaksi ${kodeTrx} diterbitkan! Pelacakan GPS unit aktif.`, 'success');
+            switchTab('rekap');
+        }
+
+        // --- 11. REKAP & KUITANSI DIGITAL ---
+        function renderRekapTable() {
+            const tbody = document.getElementById('rekapTableBody');
+            tbody.innerHTML = state.transaksi.map(t => {
+                const isAktif = t.status === 'Aktif';
+                const statusBadge = isAktif
+                    ? 'bg-amber-500/15 text-amber-400 border-amber-500/30'
+                    : 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30';
+
+                return `
+                    <tr class="hover:bg-gray-800/30 transition-colors">
+                        <td class="py-4 px-3 font-mono font-bold text-cyan-400">${t.kode}</td>
+                        <td class="py-4 px-3 font-bold text-white">${t.pelangganNama}</td>
+                        <td class="py-4 px-3">
+                            <p class="font-semibold text-gray-200">${t.armadaNama}</p>
+                            <p class="text-[11px] font-mono text-cyan-400"><i class="fa-solid fa-satellite-dish mr-1"></i>${t.gpsId || 'GPS-TRK'} • ${t.geofence || 'Dalam Kota'}</p>
+                        </td>
+                        <td class="py-4 px-3 text-gray-300">${t.durasi} Hari</td>
+                        <td class="py-4 px-3 font-bold text-emerald-400">${formatRupiah(t.totalBiaya)}</td>
+                        <td class="py-4 px-3">
+                            <span class="text-xs font-semibold px-3 py-1 rounded-full border ${statusBadge}">${t.status}</span>
+                        </td>
+                        <td class="py-4 px-3 text-right">
+                            <div class="inline-flex items-center gap-2">
+                                ${isAktif ? `
+                                    <button onclick="trackSpecificUnit('${t.armadaId}')" class="px-3 py-1.5 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/40 text-emerald-400 text-xs font-bold flex items-center gap-1.5 transition-all">
+                                        <i class="fa-solid fa-location-crosshairs"></i>
+                                        <span>Lacak GPS</span>
+                                    </button>
+                                    <button onclick="completeTransaksi('${t.kode}')" class="px-3 py-1.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/40 text-amber-400 text-xs font-bold transition-all">
+                                        Selesaikan
+                                    </button>
+                                ` : ''}
+                                <button onclick="openReceipt('${t.kode}')" class="px-3 py-1.5 rounded-lg bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-500/40 text-cyan-400 text-xs font-bold transition-all">
+                                    Kuitansi
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function completeTransaksi(kode) {
+            const trx = state.transaksi.find(t => t.kode === kode);
+            if (!trx) return;
+            trx.status = 'Selesai';
+
+            const arm = state.armada.find(a => a.id === trx.armadaId);
+            if (arm) {
+                arm.status = 'Tersedia';
+                arm.engineOn = false;
+                arm.speed = 0;
+                arm.location = 'Pool Utama AutoRent, Jakarta Pusat';
+                arm.trips.unshift({ time: 'Baru saja', desc: `Unit dikembalikan (${kode}) - Mesin OFF`, speed: '0 km/h' });
+            }
+
+            saveState();
+            showToast(`Transaksi ${kode} selesai! Armada kembali Ready.`, 'success');
+        }
+
+        function openReceipt(kode) {
+            const t = state.transaksi.find(item => item.kode === kode);
+            if (!t) return;
+            document.getElementById('recCode').textContent = t.kode;
+            document.getElementById('recDate').textContent = t.tglMulai;
+            document.getElementById('recCustomer').textContent = t.pelangganNama;
+            document.getElementById('recVehicle').textContent = `${t.armadaNama} (${t.nopol || ''})`;
+            document.getElementById('recDuration').textContent = `${t.durasi} Hari • ${t.driverNama}`;
+            document.getElementById('recPayment').textContent = t.metode;
+            document.getElementById('recGpsId').textContent = `ID Perangkat GPS: ${t.gpsId || 'GPS-TRK-002'} (Satelit Aktif)`;
+            document.getElementById('recGeofence').textContent = `Batas Zona Operasional: ${t.geofence || 'Dalam Kota (Jabodetabek)'} (Max ${t.maxSpeed || 100} km/h)`;
+            document.getElementById('recTotal').textContent = formatRupiah(t.totalBiaya);
+            openModal('receiptModal');
+        }
+
+        // --- 12. LIVE GPS & TRACKING ENGINE (LEAFLET + REAL-TIME SIMULATION) ---
+        let leafletMap = null;
+        let gpsMarkers = {};
+        let geofenceCircle = null;
+
+        function trackSpecificUnit(armadaId) {
+            state.selectedGpsUnitId = armadaId;
+            switchTab('gps');
+        }
+
+        function initGpsMap() {
+            const mapEl = document.getElementById('gpsMap');
+            if (!mapEl) return;
+
+            if (typeof L === 'undefined') {
+                // Offline fallback canvas radar
+                document.getElementById('radarFallbackCanvas').classList.remove('hidden');
+                drawRadarFallback();
+                return;
+            }
+
+            if (!leafletMap) {
+                leafletMap = L.map('gpsMap', {
+                    center: [-6.2000, 106.8300],
+                    zoom: 12,
+                    zoomControl: true
+                });
+
+                // Dark Matter CartoDB Tile Layer
+                L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+                    attribution: '&copy; OpenStreetMap &copy; CARTO',
+                    subdomains: 'abcd',
+                    maxZoom: 19
+                }).addTo(leafletMap);
+
+                // Geofence Operational Zone Circle
+                geofenceCircle = L.circle([-6.2000, 106.8300], {
+                    color: '#06b6d4',
+                    fillColor: '#06b6d4',
+                    fillOpacity: 0.06,
+                    weight: 1.5,
+                    dashArray: '6, 6',
+                    radius: 8500
+                }).addTo(leafletMap);
+            }
+
+            renderMapMarkers();
+        }
+
+        function renderMapMarkers() {
+            if (!leafletMap) return;
+
+            state.armada.forEach(unit => {
+                let pinColor = '#06b6d4'; // Cyan Ready
+                if (unit.status === 'Tersewa') pinColor = '#f59e0b'; // Amber Moving
+                if (unit.status === 'Perawatan' || !unit.engineOn && unit.status === 'Tersewa') pinColor = '#f43f5e'; // Rose
+
+                const isSelected = unit.id === state.selectedGpsUnitId;
+                const iconHtml = `
+                    <div class="relative flex items-center justify-center w-8 h-8">
+                        ${unit.status === 'Tersewa' && unit.engineOn ? `<div class="gps-pulse-ring" style="background-color: ${pinColor};"></div>` : ''}
+                        <div style="background-color: ${pinColor}; border: ${isSelected ? '3px solid #ffffff' : '2px solid #0b0f19'};" 
+                             class="relative z-10 w-7 h-7 rounded-full flex items-center justify-center text-gray-950 shadow-lg text-xs font-bold">
+                            <i class="fa-solid ${unit.jenis === 'Mobil' ? 'fa-car' : 'fa-motorcycle'}"></i>
+                        </div>
+                    </div>
+                `;
+
+                const customIcon = L.divIcon({
+                    html: iconHtml,
+                    className: 'custom-gps-div-icon',
+                    iconSize: [32, 32],
+                    iconAnchor: [16, 16]
+                });
+
+                const popupContent = `
+                    <div class="p-1 min-w-[190px]">
+                        <p class="font-bold text-white text-xs">${unit.nama} (${unit.nopol})</p>
+                        <p class="text-[11px] text-cyan-400 font-mono mt-0.5">${unit.gpsId} • ${unit.speed} km/h</p>
+                        <p class="text-[11px] text-gray-300 mt-1">${unit.location}</p>
+                        <p class="text-[10px] mt-1 ${unit.engineOn ? 'text-emerald-400' : 'text-rose-400'} font-bold">
+                            Mesin: ${unit.engineOn ? 'ON (Aktif)' : 'OFF (Mati)'}
+                        </p>
+                    </div>
+                `;
+
+                if (gpsMarkers[unit.id]) {
+                    gpsMarkers[unit.id].setLatLng([unit.lat, unit.lng]);
+                    gpsMarkers[unit.id].setIcon(customIcon);
+                    gpsMarkers[unit.id].setPopupContent(popupContent);
+                } else {
+                    const marker = L.marker([unit.lat, unit.lng], { icon: customIcon })
+                        .addTo(leafletMap)
+                        .bindPopup(popupContent);
+                    marker.on('click', () => {
+                        state.selectedGpsUnitId = unit.id;
+                        updateGpsUI();
+                    });
+                    gpsMarkers[unit.id] = marker;
+                }
+            });
+        }
+
+        function updateGpsUI() {
+            const listEl = document.getElementById('gpsUnitList');
+            if (!listEl) return;
+
+            const selectedUnit = state.armada.find(a => a.id === state.selectedGpsUnitId) || state.armada[0];
+            if (!selectedUnit) return;
+
+            // Render Unit List Cards
+            listEl.innerHTML = state.armada.map(u => {
+                const isSel = u.id === selectedUnit.id;
+                let badgeClass = 'bg-cyan-500/15 text-cyan-400 border-cyan-500/30';
+                if (u.status === 'Tersewa') badgeClass = 'bg-amber-500/15 text-amber-400 border-amber-500/30';
+                if (u.status === 'Perawatan') badgeClass = 'bg-rose-500/15 text-rose-400 border-rose-500/30';
+
+                return `
+                    <div onclick="selectGpsUnit('${u.id}')" class="p-3 rounded-xl border ${isSel ? 'border-cyan-500 bg-cyan-500/10' : 'border-gray-800 bg-[#0d1322] hover:border-gray-700'} cursor-pointer transition-all">
+                        <div class="flex items-center justify-between">
+                            <div class="flex items-center gap-2">
+                                <i class="fa-solid ${u.jenis === 'Mobil' ? 'fa-car' : 'fa-motorcycle'} text-xs ${isSel ? 'text-cyan-400' : 'text-gray-400'}"></i>
+                                <span class="font-bold text-xs text-white">${u.nama}</span>
+                            </div>
+                            <span class="text-[10px] font-bold px-2 py-0.5 rounded-full border ${badgeClass}">${u.status}</span>
+                        </div>
+                        <div class="flex items-center justify-between mt-2 text-[11px]">
+                            <span class="font-mono text-gray-400">${u.nopol} • ${u.gpsId}</span>
+                            <span class="font-mono font-bold ${u.speed > 0 ? 'text-amber-400' : 'text-gray-400'}">${u.speed} km/h</span>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            // Update Map HUD Overlay
+            const activeTrx = state.transaksi.find(t => t.armadaId === selectedUnit.id && t.status === 'Aktif');
+            document.getElementById('hudUnitName').textContent = selectedUnit.nama;
+            document.getElementById('hudNopol').textContent = selectedUnit.nopol;
+            document.getElementById('hudRenter').innerHTML = activeTrx
+                ? `<i class="fa-solid fa-user mr-1"></i> Penyewa: ${activeTrx.pelangganNama} (${activeTrx.kode})`
+                : `<i class="fa-solid fa-shield-check mr-1"></i> Status: ${selectedUnit.status} (Standby Pool)`;
+            document.getElementById('hudSpeedBadge').textContent = `${selectedUnit.speed} km/h`;
+            document.getElementById('hudLocation').innerHTML = `<i class="fa-solid fa-location-dot text-cyan-400 mr-1.5"></i> ${selectedUnit.location}`;
+            document.getElementById('hudCoords').textContent = `Lat: ${selectedUnit.lat.toFixed(4)}, Lng: ${selectedUnit.lng.toFixed(4)} • Mesin: ${selectedUnit.engineOn ? 'ON' : 'OFF'}`;
+
+            // Update Control Panel
+            document.getElementById('ctrlSelectedNopol').textContent = selectedUnit.nopol;
+            document.getElementById('ctrlGeofenceSelect').value = selectedUnit.geofence || 'Dalam Kota (Jabodetabek)';
+
+            const btnEngine = document.getElementById('btnEngineCutoff');
+            const btnEngineText = document.getElementById('btnEngineText');
+            if (selectedUnit.engineOn) {
+                btnEngine.className = 'py-2.5 px-3 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/40 text-rose-400 text-xs font-bold flex items-center justify-center gap-2 transition-all';
+                btnEngineText.textContent = 'Matikan Mesin';
+            } else {
+                btnEngine.className = 'py-2.5 px-3 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-emerald-400 text-xs font-bold flex items-center justify-center gap-2 transition-all';
+                btnEngineText.textContent = 'Hidupkan Mesin';
+            }
+
+            renderGpsAlerts();
+            renderMapMarkers();
+        }
+
+        function selectGpsUnit(unitId) {
+            state.selectedGpsUnitId = unitId;
+            const unit = state.armada.find(a => a.id === unitId);
+            if (unit && leafletMap) {
+                leafletMap.flyTo([unit.lat, unit.lng], 14, { duration: 0.8 });
+                if (gpsMarkers[unit.id]) gpsMarkers[unit.id].openPopup();
+            }
+            updateGpsUI();
+        }
+
+        function resetGpsPositions() {
+            if (leafletMap) {
+                leafletMap.flyTo([-6.2000, 106.8300], 12);
+            }
+        }
+
+        function updateUnitGeofence(newZone) {
+            const unit = state.armada.find(a => a.id === state.selectedGpsUnitId);
+            if (!unit) return;
+            unit.geofence = newZone;
+            state.gpsAlerts.unshift({
+                id: Date.now(),
+                time: 'Baru saja',
+                type: 'info',
+                unit: `${unit.nama} (${unit.nopol})`,
+                msg: `Batas wilayah Geofence diperbarui menjadi: ${newZone}.`
+            });
+            saveState();
+            showToast(`Geofence ${unit.nopol} diubah ke ${newZone}`, 'info');
+        }
+
+        // Remote Engine Cut-Off Modal Flow
+        function openEngineModal() {
+            const unit = state.armada.find(a => a.id === state.selectedGpsUnitId);
+            if (!unit) return;
+            document.getElementById('engineAdminPin').value = '';
+            document.getElementById('engineModalTitle').textContent = unit.engineOn
+                ? `Matikan Mesin: ${unit.nama} (${unit.nopol})`
+                : `Hidupkan Mesin: ${unit.nama} (${unit.nopol})`;
+            document.getElementById('engineModalDesc').textContent = unit.engineOn
+                ? `Anda akan memutus relay bahan bakar/kelistrikan via modul ${unit.gpsId}. Kendaraan akan berhenti secara aman dan tidak dapat distarter kembali.`
+                : `Anda akan memulihkan relay kelistrikan modul ${unit.gpsId} agar kendaraan dapat dihidupkan kembali.`;
+            openModal('engineModal');
+        }
+
+        function confirmEngineToggle() {
+            const pin = document.getElementById('engineAdminPin').value;
+            if (pin !== '1234') {
+                showToast('PIN Keamanan Admin salah! Gunakan PIN 1234.', 'danger');
+                return;
+            }
+            const unit = state.armada.find(a => a.id === state.selectedGpsUnitId);
+            if (!unit) return;
+
+            unit.engineOn = !unit.engineOn;
+            if (!unit.engineOn) unit.speed = 0;
+            else if (unit.status === 'Tersewa') unit.speed = 38;
+
+            const actionStr = unit.engineOn ? 'REMOTE ENGINE RESTORE (Mesin ON)' : 'REMOTE ENGINE CUT-OFF (Mesin Dimatikan)';
+            unit.trips.unshift({ time: 'Baru saja', desc: actionStr, speed: `${unit.speed} km/h` });
+
+            state.gpsAlerts.unshift({
+                id: Date.now(),
+                time: 'Baru saja',
+                type: unit.engineOn ? 'success' : 'danger',
+                unit: `${unit.nama} (${unit.nopol})`,
+                msg: `${actionStr} berhasil dieksekusi melalui satelit ${unit.gpsId}.`
+            });
+
+            closeModal('engineModal');
+            saveState();
+            showToast(`${actionStr} pada ${unit.nopol} berhasil!`, unit.engineOn ? 'success' : 'danger');
+        }
+
+        function openTripHistoryModal() {
+            const unit = state.armada.find(a => a.id === state.selectedGpsUnitId);
+            if (!unit) return;
+            document.getElementById('tripModalTitle').textContent = `Riwayat Rute: ${unit.nama} (${unit.nopol})`;
+            document.getElementById('tripModalSubtitle').textContent = `Modul ${unit.gpsId} • Zona: ${unit.geofence}`;
+
+            const body = document.getElementById('tripModalBody');
+            body.innerHTML = (unit.trips || []).map(tr => `
+                <div class="p-3 rounded-xl bg-[#0d1322] border border-gray-800 flex items-start justify-between gap-3">
+                    <div>
+                        <p class="text-xs font-bold text-white">${tr.desc}</p>
+                        <p class="text-[11px] text-gray-400 mt-1"><i class="fa-regular fa-clock mr-1"></i>${tr.time}</p>
+                    </div>
+                    <span class="font-mono text-xs px-2 py-1 rounded bg-cyan-500/15 text-cyan-400 shrink-0">${tr.speed}</span>
+                </div>
+            `).join('');
+            openModal('tripModal');
+        }
+
+        function renderGpsAlerts() {
+            const el = document.getElementById('gpsAlertLogList');
+            if (!el) return;
+            if (state.gpsAlerts.length === 0) {
+                el.innerHTML = `<p class="text-xs text-gray-500 py-3 text-center">Belum ada log peringatan keamanan GPS.</p>`;
+                return;
+            }
+            el.innerHTML = state.gpsAlerts.map(al => {
+                let border = 'border-cyan-500/30 bg-cyan-500/5';
+                let icon = 'fa-circle-info text-cyan-400';
+                if (al.type === 'warning') { border = 'border-amber-500/40 bg-amber-500/10'; icon = 'fa-triangle-exclamation text-amber-400'; }
+                if (al.type === 'danger') { border = 'border-rose-500/40 bg-rose-500/10'; icon = 'fa-skull-crossbones text-rose-400'; }
+                if (al.type === 'success') { border = 'border-emerald-500/30 bg-emerald-500/5'; icon = 'fa-circle-check text-emerald-400'; }
+
+                return `
+                    <div class="p-3 rounded-xl border ${border} flex items-start justify-between gap-3 text-xs">
+                        <div class="flex items-start gap-2.5">
+                            <i class="fa-solid ${icon} mt-0.5"></i>
+                            <div>
+                                <span class="font-bold text-white">${al.unit}:</span>
+                                <span class="text-gray-300 ml-1">${al.msg}</span>
+                            </div>
+                        </div>
+                        <span class="font-mono text-[10px] text-gray-400 shrink-0">${al.time}</span>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function clearGpsAlerts() {
+            state.gpsAlerts = [];
+            saveState();
+        }
+
+        function simulateGeofenceBreach() {
+            const unit = state.armada.find(a => a.status === 'Tersewa') || state.armada[0];
+            if (!unit) return;
+            unit.speed = 118;
+            unit.location = 'Tol Cipali KM 74 (Mendekati Batas Zona Luar Kota!)';
+            unit.trips.unshift({
+                time: 'Baru saja',
+                desc: 'PERINGATAN: Kecepatan 118 km/h & mendekati batas Geofence!',
+                speed: '118 km/h'
+            });
+
+            const alertMsg = `PERINGATAN GEOFENCE & OVERSPEED! Unit terdeteksi melaju 118 km/h di ${unit.location}.`;
+            state.gpsAlerts.unshift({
+                id: Date.now(),
+                time: 'Baru saja',
+                type: 'warning',
+                unit: `${unit.nama} (${unit.nopol})`,
+                msg: alertMsg
+            });
+
+            state.selectedGpsUnitId = unit.id;
+            saveState();
+            showToast(alertMsg, 'warning');
+        }
+
+        function toggleGpsSimulation() {
+            state.isSimulating = !state.isSimulating;
+            const btn = document.getElementById('btnToggleSim');
+            const icon = document.getElementById('simIcon');
+            const text = document.getElementById('simText');
+
+            if (state.isSimulating) {
+                btn.className = 'px-4 py-2.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/40 text-emerald-400 text-xs font-bold flex items-center gap-2 transition-all';
+                icon.className = 'fa-solid fa-pause';
+                text.textContent = 'Simulasi Live GPS: AKTIF';
+            } else {
+                btn.className = 'px-4 py-2.5 rounded-xl bg-gray-800 hover:bg-gray-700 border border-gray-700 text-gray-300 text-xs font-bold flex items-center gap-2 transition-all';
+                icon.className = 'fa-solid fa-play';
+                text.textContent = 'Simulasi Live GPS: DIJEDA';
+            }
+        }
+
+        // Real-time GPS movement loop every 2.5 seconds
+        const JAKARTA_STREETS = [
+            'Jl. Jend. Sudirman, Jakarta Selatan',
+            'Jl. MH Thamrin, Bundaran HI, Jakarta Pusat',
+            'Jl. Gatot Subroto, Kuningan, Jakarta',
+            'Jl. Rasuna Said, Setiabudi, Jakarta',
+            'Jl. Asia Afrika, Senayan, Jakarta'
+        ];
+
+        setInterval(() => {
+            if (!state.isSimulating) return;
+
+            let updated = false;
+            state.armada.forEach(u => {
+                if (u.status === 'Tersewa' && u.engineOn) {
+                    u.lat += (Math.random() - 0.45) * 0.0018;
+                    u.lng += (Math.random() - 0.45) * 0.0018;
+                    u.speed = Math.floor(38 + Math.random() * 35);
+                    if (Math.random() > 0.65) {
+                        u.location = JAKARTA_STREETS[Math.floor(Math.random() * JAKARTA_STREETS.length)];
+                    }
+                    updated = true;
+                }
+            });
+
+            if (updated) {
+                const now = new Date();
+                const syncEl = document.getElementById('gpsLastSync');
+                if (syncEl) syncEl.textContent = `Sync: ${now.toLocaleTimeString('id-ID')}`;
+                renderDashboard();
+                if (!document.getElementById('tab-gps').classList.contains('hidden')) {
+                    updateGpsUI();
+                }
+            }
+        }, 2500);
+
+        // Offline Radar Canvas Fallback
+        function drawRadarFallback() {
+            const canvas = document.getElementById('radarFallbackCanvas');
+            if (!canvas) return;
+            const ctx = canvas.getContext('2d');
+            canvas.width = canvas.offsetWidth;
+            canvas.height = canvas.offsetHeight;
+            ctx.fillStyle = '#090d16';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.strokeStyle = 'rgba(6, 182, 212, 0.2)';
+            for (let r = 60; r < 300; r += 60) {
+                ctx.beginPath();
+                ctx.arc(canvas.width / 2, canvas.height / 2, r, 0, Math.PI * 2);
+                ctx.stroke();
+            }
+        }
+
+        // --- 13. INITIALIZE APPLICATION ON LOAD ---
+        function refreshAllUI() {
+            renderDashboard();
+            renderArmadaTable();
+            renderPelangganTable();
+            renderDriverTable();
+            renderRekapTable();
+            populateSewaDropdowns();
+        }
+
+        window.addEventListener('DOMContentLoaded', () => {
+            refreshAllUI();
+        });
+    </script>
+</body>
+</html>

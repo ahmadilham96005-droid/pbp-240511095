@@ -1,0 +1,932 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TaskFlow & Laboratorium ES6+ DOM — UMC</title>
+  <style>
+    :root {
+      --primary: #8b1e24;
+      --primary-hover: #6e161b;
+      --accent: #0d9488;
+      --accent-hover: #0f766e;
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --surface-alt: #f1f5f9;
+      --text: #0f172a;
+      --text-muted: #64748b;
+      --border: #e2e8f0;
+      --danger: #dc2626;
+      --warning: #d97706;
+      --success: #16a34a;
+      --code-bg: #0f172a;
+      --code-text: #e2e8f0;
+      --shadow: 0 4px 16px rgba(15, 23, 42, 0.06);
+    }
+
+    body.dark {
+      --bg: #0b1120;
+      --surface: #1e293b;
+      --surface-alt: #0f172a;
+      --text: #f8fafc;
+      --text-muted: #94a3b8;
+      --border: #334155;
+      --code-bg: #020617;
+      --shadow: 0 4px 20px rgba(0, 0, 0, 0.35);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      transition: background-color 0.25s ease, color 0.25s ease;
+    }
+
+    /* Header */
+    header {
+      background: linear-gradient(135deg, var(--primary), #581115);
+      color: #ffffff;
+      padding: 1.25rem 2rem;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.15);
+    }
+
+    .header-container {
+      max-width: 1280px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1rem;
+    }
+
+    .brand h1 {
+      font-size: 1.35rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .brand p {
+      font-size: 0.85rem;
+      opacity: 0.9;
+    }
+
+    .header-actions {
+      display: flex;
+      gap: 0.65rem;
+      align-items: center;
+    }
+
+    /* Buttons */
+    button {
+      cursor: pointer;
+      font-family: inherit;
+      font-size: 0.875rem;
+      font-weight: 600;
+      border: none;
+      border-radius: 8px;
+      padding: 0.55rem 1rem;
+      transition: all 0.2s ease;
+    }
+
+    .btn-light {
+      background: rgba(255, 255, 255, 0.15);
+      color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+    }
+
+    .btn-light:hover {
+      background: rgba(255, 255, 255, 0.25);
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #ffffff;
+    }
+
+    .btn-primary:hover {
+      background: var(--accent-hover);
+    }
+
+    .btn-secondary {
+      background: var(--surface-alt);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+
+    .btn-secondary:hover {
+      border-color: var(--accent);
+    }
+
+    .btn-danger {
+      background: rgba(220, 38, 38, 0.12);
+      color: var(--danger);
+    }
+
+    .btn-danger:hover {
+      background: var(--danger);
+      color: #ffffff;
+    }
+
+    /* Layout Utama */
+    main {
+      max-width: 1280px;
+      margin: 1.75rem auto;
+      padding: 0 1.5rem 3rem;
+      display: grid;
+      grid-template-columns: 1.35fr 1fr;
+      gap: 1.5rem;
+    }
+
+    @media (max-width: 960px) {
+      main {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.35rem;
+      box-shadow: var(--shadow);
+    }
+
+    .card-title {
+      font-size: 1.05rem;
+      font-weight: 700;
+      margin-bottom: 1rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 0.65rem;
+    }
+
+    /* Statistik Grid */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 0.85rem;
+      margin-bottom: 1.25rem;
+    }
+
+    .stat-box {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0.85rem;
+      text-align: center;
+    }
+
+    .stat-box span {
+      display: block;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .stat-box strong {
+      font-size: 1.5rem;
+      color: var(--accent);
+    }
+
+    /* Form Input */
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.75rem;
+      margin-bottom: 0.75rem;
+    }
+
+    .form-full {
+      grid-column: 1 / -1;
+    }
+
+    label {
+      display: block;
+      font-size: 0.8rem;
+      font-weight: 600;
+      margin-bottom: 0.3rem;
+      color: var(--text-muted);
+    }
+
+    input[type="text"],
+    select {
+      width: 100%;
+      padding: 0.6rem 0.8rem;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+      color: var(--text);
+      font-size: 0.9rem;
+      outline: none;
+    }
+
+    input[type="text"]:focus,
+    select:focus {
+      border-color: var(--accent);
+    }
+
+    input.input-error {
+      border-color: var(--danger);
+      background: rgba(220, 38, 38, 0.06);
+    }
+
+    .error-msg {
+      color: var(--danger);
+      font-size: 0.8rem;
+      font-weight: 600;
+      margin-top: 0.35rem;
+      display: none;
+    }
+
+    .error-msg.visible {
+      display: block;
+    }
+
+    .form-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.6rem;
+      margin-top: 0.75rem;
+    }
+
+    /* Filter Bar */
+    .filter-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.65rem;
+      margin: 1.25rem 0 0.85rem;
+      padding-top: 1rem;
+      border-top: 1px solid var(--border);
+    }
+
+    .filter-group {
+      display: flex;
+      gap: 0.4rem;
+    }
+
+    .filter-btn.active {
+      background: var(--primary);
+      color: #ffffff;
+      border-color: var(--primary);
+    }
+
+    /* Daftar Tugas */
+    .task-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 0.65rem;
+    }
+
+    .task-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.75rem;
+      padding: 0.85rem 1rem;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--accent);
+      border-radius: 8px;
+      transition: transform 0.15s ease;
+    }
+
+    .task-item.completed {
+      opacity: 0.68;
+      border-left-color: var(--success);
+    }
+
+    .task-item.completed .task-title {
+      text-decoration: line-through;
+    }
+
+    .task-left {
+      display: flex;
+      align-items: flex-start;
+      gap: 0.75rem;
+    }
+
+    .task-left input[type="checkbox"] {
+      margin-top: 0.25rem;
+      width: 17px;
+      height: 17px;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .task-title {
+      font-weight: 600;
+      font-size: 0.95rem;
+    }
+
+    .task-meta {
+      display: flex;
+      gap: 0.5rem;
+      margin-top: 0.25rem;
+      font-size: 0.75rem;
+    }
+
+    .badge {
+      padding: 0.15rem 0.5rem;
+      border-radius: 999px;
+      font-weight: 600;
+      background: var(--surface);
+      border: 1px solid var(--border);
+    }
+
+    .badge-tinggi { color: var(--danger); }
+    .badge-sedang { color: var(--warning); }
+    .badge-rendah { color: var(--success); }
+
+    .empty-state {
+      text-align: center;
+      padding: 2rem 1rem;
+      color: var(--text-muted);
+      font-size: 0.9rem;
+      border: 1px dashed var(--border);
+      border-radius: 8px;
+    }
+
+    /* Kolom Kanan: Live Inspector & Playground */
+    .right-col {
+      display: flex;
+      flex-direction: column;
+      gap: 1.5rem;
+    }
+
+    .inspector-badge {
+      font-size: 0.75rem;
+      background: rgba(13, 148, 136, 0.15);
+      color: var(--accent);
+      padding: 0.2rem 0.6rem;
+      border-radius: 999px;
+    }
+
+    pre {
+      background: var(--code-bg);
+      color: var(--code-text);
+      padding: 1rem;
+      border-radius: 8px;
+      font-family: 'Consolas', 'Courier New', monospace;
+      font-size: 0.82rem;
+      overflow-x: auto;
+      line-height: 1.5;
+      border: 1px solid #334155;
+    }
+
+    .inspector-desc {
+      font-size: 0.84rem;
+      color: var(--text-muted);
+      margin-bottom: 0.65rem;
+    }
+
+    .playground-output {
+      margin-top: 0.75rem;
+      padding: 0.85rem;
+      border-radius: 8px;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      font-size: 0.85rem;
+    }
+
+    /* Modal Kelompok */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.65);
+      display: none;
+      justify-content: center;
+      align-items: center;
+      padding: 1rem;
+      z-index: 50;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-box {
+      background: var(--surface);
+      color: var(--text);
+      max-width: 520px;
+      width: 100%;
+      border-radius: 12px;
+      padding: 1.5rem;
+      border: 1px solid var(--border);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.25);
+    }
+
+    .member-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 1rem 0;
+      font-size: 0.88rem;
+    }
+
+    .member-table th,
+    .member-table td {
+      text-align: left;
+      padding: 0.55rem 0.65rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .member-table th {
+      background: var(--surface-alt);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Header Akademik -->
+  <header>
+    <div class="header-container">
+      <div class="brand">
+        <h1>TaskFlow & Laboratorium ES6+ DOM</h1>
+        <p>Pemrograman Berbasis Platform • Teknik Informatika — Universitas Muhammadiyah Cirebon</p>
+      </div>
+      <div class="header-actions">
+        <button id="btnTeam" class="btn-light" type="button">Anggota Kelompok</button>
+        <button id="btnTheme" class="btn-light" type="button">Mode Gelap</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Konten Utama -->
+  <main>
+    <!-- Kolom Kiri: Aplikasi To-Do List Berbasis DOM -->
+    <section class="card">
+      <div class="card-title">
+        <span>Manajemen Tugas Kuliah (DOM Manipulation)</span>
+        <span style="font-size: 0.78rem; color: var(--text-muted);">Dosen: Sugianto</span>
+      </div>
+
+      <!-- Statistik Ringkas (Destructuring & Reduce) -->
+      <div class="stats-grid">
+        <div class="stat-box">
+          <span>Total Tugas</span>
+          <strong id="statTotal">0</strong>
+        </div>
+        <div class="stat-box">
+          <span>Tugas Aktif</span>
+          <strong id="statActive">0</strong>
+        </div>
+        <div class="stat-box">
+          <span>Selesai</span>
+          <strong id="statDone">0</strong>
+        </div>
+      </div>
+
+      <!-- Form Input Tugas -->
+      <form id="taskForm" novalidate>
+        <div class="form-grid">
+          <div class="form-full">
+            <label for="taskInput">Nama Tugas / Materi Praktikum</label>
+            <input type="text" id="taskInput" placeholder="Contoh: Membuat modul Arrow Function & DOM..." />
+            <p id="errorMsg" class="error-msg">Nama tugas wajib diisi minimal 3 karakter!</p>
+          </div>
+          <div>
+            <label for="taskCategory">Kategori</label>
+            <select id="taskCategory">
+              <option value="Praktikum ES6+">Praktikum ES6+</option>
+              <option value="Manipulasi DOM">Manipulasi DOM</option>
+              <option value="Makalah & Laporan">Makalah & Laporan</option>
+            </select>
+          </div>
+          <div>
+            <label for="taskPriority">Prioritas</label>
+            <select id="taskPriority">
+              <option value="Tinggi">Tinggi</option>
+              <option value="Sedang" selected>Sedang</option>
+              <option value="Rendah">Rendah</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-actions">
+          <button type="submit" id="btnAppend" class="btn-primary">+ Tambah ke Bawah (append)</button>
+          <button type="button" id="btnPrepend" class="btn-secondary">+ Tambah ke Atas (prepend)</button>
+        </div>
+      </form>
+
+      <!-- Kontrol Filter & Hapus Massal -->
+      <div class="filter-bar">
+        <div class="filter-group" id="filterGroup">
+          <button type="button" class="btn-secondary filter-btn active" data-filter="all">Semua</button>
+          <button type="button" class="btn-secondary filter-btn" data-filter="active">Aktif</button>
+          <button type="button" class="btn-secondary filter-btn" data-filter="completed">Selesai</button>
+        </div>
+        <button type="button" id="btnClearAll" class="btn-danger">Kosongkan Daftar (replaceChildren)</button>
+      </div>
+
+      <!-- Daftar Elemen Tugas -->
+      <ul id="taskList" class="task-list"></ul>
+    </section>
+
+    <!-- Kolom Kanan: Live Inspector & Playground ES6+ -->
+    <div class="right-col">
+      <!-- Live Code Inspector -->
+      <section class="card">
+        <div class="card-title">
+          <span>Live ES6+ & DOM Inspector</span>
+          <span class="inspector-badge" id="inspectorConcept">Inisialisasi</span>
+        </div>
+        <p class="inspector-desc" id="inspectorDesc">
+          Klik tombol atau tambahkan tugas di sebelah kiri untuk melihat kode ES6+ dan metode DOM yang dieksekusi secara langsung.
+        </p>
+        <pre id="inspectorCode">// Menunggu interaksi pengguna...</pre>
+      </section>
+
+      <!-- Mini Playground Sintaks ES6+ -->
+      <section class="card">
+        <div class="card-title">
+          <span>Mini Playground Sintaks ES6+</span>
+        </div>
+        <p class="inspector-desc">
+          Uji langsung fitur <strong>Template Literal</strong>, <strong>Destructuring</strong>, <strong>Spread</strong>, dan <strong>Rest Operator</strong> dari Bab II Makalah:
+        </p>
+        <div class="form-actions">
+          <button type="button" id="btnDemoTemplate" class="btn-secondary">Template Literal & Destructuring</button>
+          <button type="button" id="btnDemoSpreadRest" class="btn-secondary">Spread & Rest Operator (...)</button>
+        </div>
+        <div id="playgroundResult" class="playground-output">
+          Klik salah satu tombol di atas untuk menjalankan simulasi kode ES6+.
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- Modal Identitas Kelompok -->
+  <div id="teamModal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal-box">
+      <div class="card-title">
+        <span>Penyusun Makalah — Teknik Informatika UMC</span>
+        <button type="button" id="btnCloseModal" class="btn-secondary" style="padding: 0.3rem 0.65rem;">✕</button>
+      </div>
+      <p style="font-size: 0.85rem; color: var(--text-muted);">
+        Makalah: <strong>Pengantar JavaScript Modern (ES6+) dan DOM Manipulation</strong><br />
+        Dosen Pengampu: <strong>Sugianto</strong> (2026)
+      </p>
+      <table class="member-table">
+        <thead>
+          <tr>
+            <th>Nama Mahasiswa</th>
+            <th>NIM</th>
+          </tr>
+        </thead>
+        <tbody id="memberTableBody"></tbody>
+      </table>
+      <div style="text-align: right;">
+        <button type="button" id="btnCloseModalBottom" class="btn-primary">Tutup</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. DEKLARASI VARIABEL DENGAN CONST & LET (Bab 2.3)
+    // =========================================================================
+    const anggotaKelompok = [
+      { nama: "Ahmad Ilham", nim: "240511095" },
+      { nama: "Azzifa Mutia Rahman", nim: "240511008" },
+      { nama: "Kiki Aninda", nim: "240511004" },
+      { nama: "Mahfuzh Zahir Baihaqie", nim: "240511069" },
+      { nama: "Naufal Yusuf", nim: "240511156" }
+    ];
+
+    let tasks = [
+      { id: 1, title: "Mempelajari let, const, dan Arrow Function", category: "Praktikum ES6+", priority: "Tinggi", completed: true },
+      { id: 2, title: "Implementasi querySelector & createElement", category: "Manipulasi DOM", priority: "Sedang", completed: false },
+      { id: 3, title: "Finalisasi Makalah Pemrograman Berbasis Platform", category: "Makalah & Laporan", priority: "Tinggi", completed: false }
+    ];
+
+    let currentFilter = "all";
+
+    // =========================================================================
+    // 2. MENYELEKSI ELEMEN DOM (Bab 3.3: getElementById, querySelector, querySelectorAll)
+    // =========================================================================
+    const taskForm = document.getElementById("taskForm");
+    const taskInput = document.querySelector("#taskInput");
+    const taskCategory = document.querySelector("#taskCategory");
+    const taskPriority = document.querySelector("#taskPriority");
+    const taskList = document.querySelector("#taskList");
+    const errorMsg = document.getElementById("errorMsg");
+
+    const statTotal = document.getElementById("statTotal");
+    const statActive = document.getElementById("statActive");
+    const statDone = document.getElementById("statDone");
+
+    const inspectorConcept = document.getElementById("inspectorConcept");
+    const inspectorDesc = document.getElementById("inspectorDesc");
+    const inspectorCode = document.getElementById("inspectorCode");
+    const playgroundResult = document.getElementById("playgroundResult");
+
+    // =========================================================================
+    // 3. ARROW FUNCTION & LIVE INSPECTOR HELPER (Bab 2.4 & 3.4)
+    // =========================================================================
+    const updateInspector = (concept, description, codeSnippet) => {
+      inspectorConcept.textContent = concept;
+      inspectorDesc.textContent = description;
+      inspectorCode.textContent = codeSnippet;
+    };
+
+    // =========================================================================
+    // 4. DESTRUCTURING & REDUCE UNTUK STATISTIK (Bab 2.6)
+    // =========================================================================
+    const updateStats = () => {
+      const summary = tasks.reduce(
+        (acc, item) => {
+          acc.total += 1;
+          item.completed ? (acc.done += 1) : (acc.active += 1);
+          return acc;
+        },
+        { total: 0, active: 0, done: 0 }
+      );
+
+      // Object Destructuring
+      const { total, active, done } = summary;
+      statTotal.textContent = total;
+      statActive.textContent = active;
+      statDone.textContent = done;
+    };
+
+    // =========================================================================
+    // 5. MEMBUAT & MENAMBAHKAN ELEMEN DOM (Bab 3.5 & 3.6)
+    // =========================================================================
+    const createTaskElement = (task) => {
+      // Destructuring properti objek task
+      const { id, title, category, priority, completed } = task;
+
+      const li = document.createElement("li");
+      li.className = `task-item ${completed ? "completed" : ""}`;
+      li.setAttribute("data-id", id);
+
+      // Template Literal untuk struktur isi item
+      li.innerHTML = `
+        <div class="task-left">
+          <input type="checkbox" ${completed ? "checked" : ""} aria-label="Tandai selesai" />
+          <div>
+            <div class="task-title">${title}</div>
+            <div class="task-meta">
+              <span class="badge">${category}</span>
+              <span class="badge badge-${priority.toLowerCase()}">Prioritas: ${priority}</span>
+            </div>
+          </div>
+        </div>
+        <button type="button" class="btn-danger btn-delete" style="padding: 0.35rem 0.7rem; font-size: 0.78rem;">Hapus</button>
+      `;
+
+      // Event Toggle Selesai (classList.toggle)
+      const checkbox = li.querySelector('input[type="checkbox"]');
+      checkbox.addEventListener("change", () => {
+        task.completed = checkbox.checked;
+        li.classList.toggle("completed", task.completed);
+        updateStats();
+
+        updateInspector(
+          "classList.toggle() & Arrow Function",
+          `Mengubah status selesai pada tugas "${title}" tanpa reload halaman.`,
+          `const li = document.querySelector('[data-id="${id}"]');\nli.classList.toggle("completed", ${task.completed});`
+        );
+
+        if (currentFilter !== "all") renderTasks();
+      });
+
+      // Event Hapus Elemen (Bab 3.7: element.remove())
+      const deleteBtn = li.querySelector(".btn-delete");
+      deleteBtn.addEventListener("click", () => {
+        tasks = tasks.filter((item) => item.id !== id);
+        li.remove();
+        updateStats();
+        if (tasks.length === 0) renderTasks();
+
+        updateInspector(
+          "element.remove() & Array.filter()",
+          `Menghapus elemen <li> secara langsung dari pohon DOM dan memperbarui state array.`,
+          `tasks = tasks.filter((item) => item.id !== ${id});\nli.remove();`
+        );
+      });
+
+      return li;
+    };
+
+    const renderTasks = () => {
+      taskList.replaceChildren();
+
+      const filtered = tasks.filter((t) => {
+        if (currentFilter === "active") return !t.completed;
+        if (currentFilter === "completed") return t.completed;
+        return true;
+      });
+
+      if (filtered.length === 0) {
+        const empty = document.createElement("li");
+        empty.className = "empty-state";
+        empty.textContent = "Tidak ada tugas pada kategori tampilan ini.";
+        taskList.append(empty);
+      } else {
+        filtered.forEach((task) => {
+          const el = createTaskElement(task);
+          taskList.append(el);
+        });
+      }
+
+      updateStats();
+    };
+
+    // =========================================================================
+    // 6. VALIDASI FORM & APPEND / PREPEND (Bab 3.5, 3.6, 3.8)
+    // =========================================================================
+    const handleAddTask = (position = "append") => {
+      const title = taskInput.value.trim();
+
+      if (title.length < 3) {
+        taskInput.classList.add("input-error");
+        errorMsg.classList.add("visible");
+        updateInspector(
+          "Validasi Form & classList.add()",
+          "Menampilkan pesan error validasi karena input kurang dari 3 karakter.",
+          `taskInput.classList.add("input-error");\nerrorMsg.classList.add("visible");`
+        );
+        return;
+      }
+
+      taskInput.classList.remove("input-error");
+      errorMsg.classList.remove("visible");
+
+      const newTask = {
+        id: Date.now(),
+        title,
+        category: taskCategory.value,
+        priority: taskPriority.value,
+        completed: false
+      };
+
+      // Spread Operator untuk memperbarui array
+      if (position === "prepend") {
+        tasks = [newTask, ...tasks];
+      } else {
+        tasks = [...tasks, newTask];
+      }
+
+      taskInput.value = "";
+      currentFilter = "all";
+      updateFilterButtons();
+      renderTasks();
+
+      const methodUsed = position === "prepend" ? "ul.prepend(li)" : "ul.append(li)";
+      const spreadExample = position === "prepend" ? "[newTask, ...tasks]" : "[...tasks, newTask]";
+
+      updateInspector(
+        `${methodUsed} & Spread Operator`,
+        `Membuat elemen <li> baru via createElement() dan menyisipkannya ke DOM.`,
+        `const li = document.createElement("li");\nli.textContent = "${title}";\ntasks = ${spreadExample};\n${methodUsed};`
+      );
+    };
+
+    taskForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      handleAddTask("append");
+    });
+
+    document.getElementById("btnPrepend").addEventListener("click", () => {
+      handleAddTask("prepend");
+    });
+
+    // =========================================================================
+    // 7. FILTER QUERYSELECTORALL & REPLACECHILDREN (Bab 3.3c & 3.7)
+    // =========================================================================
+    const filterButtons = document.querySelectorAll(".filter-btn");
+
+    const updateFilterButtons = () => {
+      filterButtons.forEach((btn) => {
+        btn.classList.toggle("active", btn.dataset.filter === currentFilter);
+      });
+    };
+
+    filterButtons.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        currentFilter = btn.dataset.filter;
+        updateFilterButtons();
+        renderTasks();
+
+        updateInspector(
+          "querySelectorAll() & forEach()",
+          `Menyeleksi semua tombol filter dan menyaring tugas berdasarkan status "${currentFilter}".`,
+          `const buttons = document.querySelectorAll(".filter-btn");\nbuttons.forEach((btn) => btn.classList.toggle("active"));`
+        );
+      });
+    });
+
+    document.getElementById("btnClearAll").addEventListener("click", () => {
+      tasks = [];
+      taskList.replaceChildren();
+      renderTasks();
+
+      updateInspector(
+        "ul.replaceChildren()",
+        "Menghapus seluruh elemen anak (<li>) di dalam daftar <ul> secara sekaligus.",
+        `const ul = document.querySelector("#taskList");\nul.replaceChildren();`
+      );
+    });
+
+    // =========================================================================
+    // 8. TOGGLE MODE GELAP / TERANG (Bab 3.5b: classList.toggle)
+    // =========================================================================
+    const btnTheme = document.getElementById("btnTheme");
+    btnTheme.addEventListener("click", () => {
+      document.body.classList.toggle("dark");
+      const isDark = document.body.classList.contains("dark");
+      btnTheme.textContent = isDark ? "Mode Terang" : "Mode Gelap";
+
+      updateInspector(
+        'document.body.classList.toggle("dark")',
+        "Mengubah tema antarmuka antara Mode Terang dan Mode Gelap dengan memisahkan CSS & JS.",
+        `document.body.classList.toggle("dark");\nbtnTheme.textContent = "${btnTheme.textContent}";`
+      );
+    });
+
+    // =========================================================================
+    // 9. MINI PLAYGROUND SINTAKS ES6+ (Bab 2.5 & 2.6)
+    // =========================================================================
+    document.getElementById("btnDemoTemplate").addEventListener("click", () => {
+      const mahasiswa = {
+        nama: "Mahfuzh Zahir Baihaqie",
+        prodi: "Teknik Informatika",
+        kampus: "Universitas Muhammadiyah Cirebon"
+      };
+      const { nama, prodi, kampus } = mahasiswa;
+      const pesan = `Halo, ${nama} dari Prodi ${prodi} (${kampus})!`;
+
+      playgroundResult.innerHTML = `<strong>Output:</strong> ${pesan}`;
+      updateInspector(
+        "Destructuring & Template Literal",
+        "Mengekstrak properti objek ke variabel dan menggabungkannya dengan backtick (`).",
+        `const { nama, prodi, kampus } = mahasiswa;\nconst pesan = \`Halo, \${nama} dari Prodi \${prodi} (\${kampus})!\`;`
+      );
+    });
+
+    document.getElementById("btnDemoSpreadRest").addEventListener("click", () => {
+      const nilaiTugas = [85, 90];
+      const semuaNilai = [...nilaiTugas, 95, 100]; // Spread Operator
+
+      // Rest Operator
+      const hitungRataRata = (...angka) => {
+        const total = angka.reduce((acc, val) => acc + val, 0);
+        return (total / angka.length).toFixed(2);
+      };
+
+      const rataRata = hitungRataRata(...semuaNilai);
+      playgroundResult.innerHTML = `<strong>Array Gabungan (Spread):</strong> [${semuaNilai.join(", ")}] <br/><strong>Rata-rata (Rest + Reduce):</strong> ${rataRata}`;
+
+      updateInspector(
+        "Spread & Rest Operator (...)",
+        "Menggabungkan array nilai menggunakan Spread dan menghitung rata-rata via Rest parameter.",
+        `const semuaNilai = [...nilaiTugas, 95, 100];\nconst hitungRataRata = (...angka) => angka.reduce((a, b) => a + b, 0) / angka.length;`
+      );
+    });
+
+    // =========================================================================
+    // 10. MODAL DAFTAR KELOMPOK MAKALAH
+    // =========================================================================
+    const teamModal = document.getElementById("teamModal");
+    const memberTableBody = document.getElementById("memberTableBody");
+
+    anggotaKelompok.forEach(({ nama, nim }) => {
+      const tr = document.createElement("tr");
+      tr.innerHTML = `<td>${nama}</td><td>${nim}</td>`;
+      memberTableBody.append(tr);
+    });
+
+    document.getElementById("btnTeam").addEventListener("click", () => {
+      teamModal.classList.add("open");
+    });
+
+    const closeModal = () => teamModal.classList.remove("open");
+    document.getElementById("btnCloseModal").addEventListener("click", closeModal);
+    document.getElementById("btnCloseModalBottom").addEventListener("click", closeModal);
+    teamModal.addEventListener("click", (e) => {
+      if (e.target === teamModal) closeModal();
+    });
+
+    // Render awal saat halaman dibuka
+    renderTasks();
+    updateInspector(
+      "DOMContentLoaded & Render Awal",
+      "Menyeleksi elemen DOM dan merender daftar tugas awal menggunakan ES6+.",
+      `const taskList = document.querySelector("#taskList");\nrenderTasks();`
+    );
+  </script>
+</body>
+</html>
